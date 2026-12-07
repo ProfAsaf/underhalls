@@ -10,7 +10,8 @@ self.addEventListener("install",e=>{
 });
 self.addEventListener("activate",e=>{
   e.waitUntil(
-    caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
+    /* other games on profasaf.github.io share this cache storage, so only this game's own old caches are deleted */
+    caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k.startsWith("uh2-")).map(k=>caches.delete(k))))
       .then(()=>self.clients.claim())
   );
 });

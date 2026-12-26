@@ -89,6 +89,7 @@ button.ghost{background:transparent}
 #hudPools{display:flex;gap:8px;margin-top:3px;font-size:10px;color:var(--dim);flex-wrap:wrap;align-items:center}
 .chip{border:1px solid var(--line);border-radius:4px;padding:3px 7px}
 .chip.orig{border-color:var(--acc)}
+.chip.offer{border-color:var(--watch);color:var(--watch)}
 #unb{color:var(--gold)}
 #shardChip{color:var(--shard)}
 #stage{flex:1;position:relative;min-height:0}
@@ -116,7 +117,7 @@ button.ghost{background:transparent}
 #verbs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:1;max-width:210px}
 #verbs button{padding:11px 4px;font-size:11px;letter-spacing:.03em}
 #verbs button.ctx{grid-column:1 / -1;border-color:var(--acc);color:var(--acc)}
-#verbs button:disabled{opacity:.35}
+#verbs button:disabled,#verbs button.off{opacity:.35}
 #vPower{border-color:var(--shard);color:var(--shard)}
 #dpad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:4px}
 #dpad button{padding:0;font-size:16px;color:var(--dim);border-radius:8px}
@@ -249,6 +250,8 @@ const STRATA=[
 function stratum(d){return STRATA[clamp(Math.floor((d-1)/4),0,4)]}
 function stratumIdx(d){return clamp(Math.floor((d-1)/4),0,4)}
 function stratumMult(d){return 1+0.15*stratumIdx(d)}
+const DEEP=[1,1,1.12,1.18,1.24]; // monster health and damage, by stratum
+function deepMul(){const m=DEEP[stratumIdx(G.depth)];return G.diffI===0?1+(m-1)/2:m} // Tourist gets half
 
 /* ============ the Watcher ============ */
 let TONE=3;
@@ -340,9 +343,57 @@ function loadMeta(){try{const m=JSON.parse(localStorage.getItem("uh2meta"));if(m
   return{tries:0,deep:0,wins:[0,0,0,0],rev:0,pat:0}}
 let META=loadMeta();
 function saveMeta(){try{localStorage.setItem("uh2meta",JSON.stringify(META))}catch(e){}}
+/* ============ company issue: banked XP outlives the delver ============ */
+const ISSUE=[
+ {id:"flask",at:1000,n:"A spare flask",d:"One Cure Serious Wounds, already named."},
+ {id:"purse",at:3000,n:"A travel advance",d:"200 gold."},
+ {id:"trade",at:8000,n:"An apprenticeship",d:"Start with one side class of your choice already taken up."},
+ {id:"vial",at:20000,n:"A sealed vial",d:"A rating 3 vial in your pack."},
+ {id:"steel",at:40000,n:"Inspected steel",d:"Your starting weapon and armor are +1."}];
+const num=n=>Math.floor(n).toLocaleString("en-US");
+function onBooks(){return META.bank||0}
+function creditBooks(n){
+  const was=onBooks();
+  META.bank=was+n;G.bankRun=(G.bankRun||0)+n;saveMeta();
+  for(const k of ISSUE)if(was<k.at&&META.bank>=k.at)announce("Company issue earned, for later descents: "+k.n+".","ach",true);
+}
+function nextIssue(){return ISSUE.find(k=>k.at>onBooks())}
+function issueOf(c){return c&&ISSUE.find(k=>k.id===c.id&&k.at<=onBooks())||null}
+function issueName(c){const k=issueOf(c);return k?k.n+(k.id==="trade"?" ("+POOLS[c.cls].n+")":""):"none"}
+function booksLine(){
+  const k=nextIssue();
+  return num(onBooks())+" XP on the Company's books"+(k?" · "+k.n+" at "+num(k.at):"");
+}
+function giveIssue(p,c){
+  const k=issueOf(c);if(!k)return;
+  if(k.id==="flask"){G.idPot.csw=true;giveItem(p,{t:"pot",k:"csw"})}
+  else if(k.id==="purse")p.gold+=200;
+  else if(k.id==="trade")activatePool(c.cls,true);
+  else if(k.id==="vial")giveItem(p,{t:"vial",r:3});
+  else if(k.id==="steel"){for(const s of["w","a"])if(p.eq[s])p.eq[s].b=(p.eq[s].b||0)+1}
+  announce("Company issue: "+issueName(c)+".","watch");
+}
+function openIssue(){
+  openModal("COMPANY ISSUE");
+  const L=el("mList");
+  mrow(L,num(onBooks())+" XP on the books","XP you bank at Camp stays here after you die, win or lose. Take one of these down with you each time.");
+  const row=(h,d,on,fn)=>{const r=document.createElement("div");
+    r.className="row"+(on?" pickable":"");
+    r.innerHTML="<b"+(on?"":' style="color:var(--dim)"')+">"+h+'</b><div class="d">'+d+"</div>";
+    if(on)r.onclick=()=>{closeModal();fn()};
+    L.appendChild(r)};
+  const set=c=>{META.issue=c;saveMeta();renderSheet()};
+  for(const k of ISSUE){const on=k.at<=onBooks();
+    row(k.n+(on?"":" · at "+num(k.at)),k.d,on,()=>k.id==="trade"?openTrade(set):set({id:k.id}))}
+  row("Nothing","Go down the way the first ones did.",true,()=>set(null));
+}
+function openTrade(set){
+  const org=ORIGINS[CR.orgI].id;
+  choiceModal("APPRENTICED TO",Object.keys(FED).map(id=>({label:POOLS[id].n,desc:classText(id,[org]),fn:()=>set({id:"trade",cls:id})})));
+}
 function refreshMeta(){
   const e2=el("metaLine");if(!e2)return;
-  e2.textContent=META.tries?("Attempts "+META.tries+" · Deepest "+META.deep+" ft · Wins "+META.wins.reduce((a,b)=>a+b,0)):"";
+  e2.textContent=META.tries?("Attempts "+META.tries+" · Deepest "+META.deep+" ft · Wins "+META.wins.reduce((a,b)=>a+b,0)+(onBooks()?" · "+num(onBooks())+" XP banked":"")):"";
 }
 /* ============ races ============ */
 const RACES=[
@@ -399,7 +450,7 @@ const SPELLS={
 const ORIGINS=[
 {id:"warrior",name:"Warrior",mods:[3,0,0,1,2],hdb:4,xp:100,stat:-1,book:[],
  kit:{w:"long_sword",a:"chain"},hitb:2,
- abtx:"Extra melee attack at pool level 12 and 24. Best hit dice.",
+ abtx:"Extra melee attack at level 12, and another at 24. Best hit dice.",
  blurb:"Solves problems with the edge of an axe. All of them."},
 {id:"mage",name:"Mage",mods:[-2,3,0,1,-1],hdb:0,xp:130,stat:1,
  book:[["mm",1],["phase",3],["det",5],["frost",7],["haste",11],["fball",15],["tele",17],["mirror",19]],
@@ -419,7 +470,7 @@ const ORIGINS=[
 {id:"ranger",name:"Ranger",mods:[1,1,0,2,1],hdb:3,xp:130,stat:1,
  book:[["mm",3],["det",7],["frost",13],["haste",19]],
  kit:{w:"short_sword",a:"soft_leather",b:"short_bow"},hitb:1,bowb:1,
- abtx:"Bow mastery: extra shot at pool level 15. A little arcane magic.",
+ abtx:"Bow mastery: extra shot at level 10. A little arcane magic.",
  blurb:"Prefers the argument to end before it starts."},
 {id:"paladin",name:"Paladin",mods:[2,-3,1,0,2],hdb:3,xp:135,stat:2,
  book:[["clw",5],["bless",7],["orb",13],["heal",19]],
@@ -852,7 +903,7 @@ function checkSecondTrigger(){
   renderHud();
 }
 function shardFeed(){/* shards no longer grow from kills. Only triggers deepen them. */}
-const BUILD="v17 · 15 Jul";
+const BUILD="v18 · 26 Dec";
 const INVMAX=30;
 /* ============ items ============ */
 const WEAPONS={
@@ -1295,7 +1346,7 @@ function priceOf(it){
   const markup=(behv("marked")?1.25:1)*(1-behv("discount")/100)*(scrip?0.8:1)*(1+(scrip?0:Math.min(4,(G&&G.stain)||0)*0.10));
   if(it.t==="pot")v={clw:15,csw:45,heal:130,str:220,speed:95,wit:60,pois:6}[it.k]||30;
   else if(it.t==="scr")v={map:55,tele:85,enh:240,aggr:6,brand:180,ward:120,recall:160}[it.k]||30;
-  else if(it.t==="vial")v=280+it.r*90;
+  else if(it.t==="vial")v=280+vialPower(it.r)*90;
   else if(it.t==="dev")v=110+(it.ch||0)*30;
   else if(it.t==="ammo")v=(it.v||8)*4;
   else if(it.t==="gren")v=75;
@@ -1505,6 +1556,7 @@ function throwPotion(it){
   const p=G.p,k=it.k;
   removeInv(it);
   const wasUnknown=!G.idPot[k];G.idPot[k]=true;
+  tag("alchemist",Math.floor((wasUnknown?8:3)*stratumMult(G.depth)));
   const t=nearestTarget(1,6);
   if(!t){msg("The bottle shatters on stone. It was "+POTIONS[k].n+".","mg-sys");endTurn();return}
   t.asleep=false;t.aware=true;
@@ -1597,7 +1649,7 @@ function openAltar(x,y){
     if(!w){msg("Empty pans weigh nothing.","mg-sys");return}
     const v=Math.floor(priceOf(w)*2);
     removeInv(w);p.eq.w=null;
-    p.unb[p.org.id]=(p.unb[p.org.id]||0)+v;
+    p.unb[orgPoolId()]=(p.unb[orgPoolId()]||0)+v;
     announce("The scale tips. "+v+" of promise, unbanked, returned to your name.","watch",true);done()}});
   if(kind===2)opts.push({label:A.a,desc:A.r,fn:()=>{
     for(const m of G.mons)if(!m.ally&&!m.def.fl.boss&&!m.def.fl.heart&&!m.def.fl.audit){m.asleep=true;m.aware=false}
@@ -1664,8 +1716,8 @@ const CREW=[
 {g:"C",c:"#c8a0ff",n:"THE COLLECTOR",hp:[14,9],ac:15,sk:16,dmg:[2,8],sp:1,xp:800,d:[15,24],
  fl:{noSleep:1,named:1,track:1,nulTouch:1,caster:1},crew:1,prt:"Trump 7 / Thinker 5",tq:"Your file was already open."}];
 const UNIQ=[
-{depth:3,def:{g:"z",c:"#e0a34a",n:"FOREMAN VEYN",hp:[8,8],ac:8,sk:7,dmg:[2,5],sp:1,xp:60,d:[3,3],fl:{noSleep:1,uq:"veyn"}},
- line:"The first miner to come back wrong. He still expects the shift to finish."},
+{depth:3,def:{g:"z",c:"#e0a34a",n:"FOREMAN VEYN",hp:[8,8],ac:8,sk:7,dmg:[2,5],sp:.8,xp:60,d:[3,3],fl:{noSleep:1,uq:"veyn"}},
+ line:"The first miner to come back wrong. Blades and arrows skid off him. A pick bites."},
 {depth:7,def:{g:"F",c:"#b08ad8",n:"THE CHOIR BENEATH",hp:[10,8],ac:9,sk:9,dmg:[2,5],sp:0.9,xp:140,d:[7,7],fl:{noSleep:1,summon:1,pois:1,uq:"choir"}},
  line:"The mushrooms sing back."},
 {depth:11,def:{g:"e",c:"#58c8b8",n:"WET ALEPH",hp:[11,8],ac:11,sk:13,dmg:[2,6],sp:1,xp:260,d:[11,11],fl:{noSleep:1,caster:1,uq:"aleph"}},
@@ -1731,21 +1783,17 @@ function boardDetail(i){
   if(e.prt)mrow(L,"PRT contacts",e.prt+" filed");
   mrow(L,"Filed",agoStr(e.when));
 }
-function newGame(race,org,rolls,diffI){
+function newGame(race,org,rolls,diffI,issue){
   const DF=DIFFS[diffI===undefined?1:diffI];
   const p={race,org,st:rolls.slice(),gold:0,kills:0,turn:0,
     inv:[],eq:{w:null,b:null,a:null,s:null,r1:null,r2:null,c:null},
     status:{pois:0,blind:0,bless:0,haste:0,shield:0,wellfed:0,rage:0,ghost:0,brand:0,veil:0,form:0,nul:0,migraine:0,winded:0},
     shard:null,shards:[],triggered:false,en:0,maxDepth:1,
-    name:genName(),pools:{},unb:{},batch:new Set(),killCt:{},
+    name:genName(),pools:{},unb:{},prom:{},asked:{},batch:new Set(),killCt:{},
     ct:{dig:0,cook:0,host:0,quaffRow:0,scrKinds:{},strat:{},thresholdBlocks:0}};
   for(let i=0;i<5;i++)p.st[i]=clamp(p.st[i]+race.mods[i]+org.mods[i],3,20);
   p.found={};p.codex=[];
   p.bg=pick(BACKS);p.gold+=p.bg.gold;
-  setTimeout(()=>{try{
-    announce("The Watcher opens a file: "+p.name+". Formerly "+p.bg.n+".","watch",true);
-    announce("Outstanding: "+p.bg.debt,"watch",true);
-  }catch(e){}},600);
   G={p,depth:1,msgs:[],over:false,won:false,ach:{},artsOut:[],uniqDead:{},balrogDead:false,crew:null,reading:null,visitStage:0,
     threshold:null,forkQueue:[],ambient:{},wallHp:{},hostedHere:false,tookDmgThisFloor:false,explored80:false,
     diffI:(diffI===undefined?1:diffI),diff:DF,relicNames:{},robbed:false,altars:{},bellDebt:0,
@@ -1761,9 +1809,13 @@ function newGame(race,org,rolls,diffI){
   giveItem(p,{t:"pot",k:"clw"});giveItem(p,{t:"pot",k:"clw"});
   if(org.id!=="mage"&&org.id!=="priest")giveItem(p,{t:"wep",k:"pick_axe",b:0});
   shuffleLooks();
+  announce("The Watcher opens a file: "+p.name+". Formerly "+p.bg.n+".","watch");
+  announce("Outstanding: "+p.bg.debt,"watch");
+  announce("Subject logged. Origin: "+org.name+". Shard: none. Yet.","watch");
+  giveIssue(p,issue);
   genLevel(1,true);
   msg("You descend into the Underhalls. The dark does not object.","mg-sys");
-  announce("Subject logged. Origin: "+org.name+". Shard: none. Yet.","watch");
+  msg("The Watcher has drawn three cards for you. They are in your ledger, under Camp.","mg-watch");
 }
 function shuffleLooks(){
   const pk=Object.keys(POTIONS),sk=Object.keys(SCROLLS);
@@ -1780,7 +1832,19 @@ function equipItem(p,it,silent){
   if(!silent)msg("You ready the "+itemName(it)+".","mg-sys");
 }
 /* ---- pools ---- */
+const SIDE_SHARE=.25; // side classes get this much of every kill, on top of their own work
+const OFFER_MIN=8;    // work for a class you do not have, before it goes on offer
+const FED={miner:"digging",cook:"cooking and taming",innkeeper:"resting and hosting",cartographer:"surveying floors",
+ bonecaller:"killing undead",gambler:"opening crates and spending gold",mourner:"taking hits below a quarter health",
+ scribe:"reading, and studying new monsters",alchemist:"using potions, and trying unknown ones"};
 function activePools(){return Object.keys(G.p.pools)}
+/* a merged class's id is "m_" and the two classes it came from */
+function poolSrc(id){return id.slice(0,2)==="m_"?id.slice(2).split("_"):[id]}
+/* where work for a class goes now: to it, or to whatever it was merged into */
+function liveId(id){
+  const P=G.p.pools;
+  return P[id]?id:Object.keys(P).find(k=>poolSrc(k).includes(id))||id;
+}
 function activatePool(id,isOrigin){
   const p=G.p;
   if(p.pools[id])return true;
@@ -1798,11 +1862,60 @@ function orgPoolId(){const p=G.p;return (p.orgPool&&p.pools[p.orgPool])?p.orgPoo
 function tag(id,amt){
   const p=G.p;
   if(amt<=0)return;
-  if(id===p.org.id)id=orgPoolId();
+  id=liveId(id);
   if(!p.pools[id]){
-    if(!activatePool(id)){p.unb[p.org.id]=(p.unb[p.org.id]||0)+Math.floor(amt*.25);return}
+    if(activePools().length<3){workToward(id,amt);return}
+    id=orgPoolId();amt=Math.floor(amt*.25);
   }
   p.unb[id]=(p.unb[id]||0)+amt;
+}
+function shareKill(xp){
+  const p=G.p,cut=Math.floor(xp*SIDE_SHARE),o=orgPoolId();
+  if(cut>0)for(const id of activePools())if(id!==o)p.unb[id]=(p.unb[id]||0)+cut;
+}
+/* ---- classes on offer ---- */
+/* work for a class you have not taken up is kept, and counts if you ever do */
+function workToward(id,amt){
+  const p=G.p,was=p.prom[id]||0;
+  p.prom[id]=was+amt;
+  if(was<OFFER_MIN&&p.prom[id]>=OFFER_MIN){
+    announce("Class on offer: "+POOLS[id].n+". Take it up from Camp, or do not.","watch",!p.ct.offers);
+    p.ct.offers=(p.ct.offers||0)+1;
+  }
+}
+function classOffers(){
+  const p=G.p;
+  if(activePools().length>=3)return[];
+  return Object.keys(p.prom).filter(id=>p.prom[id]>=OFFER_MIN).sort((a,b)=>p.prom[b]-p.prom[a]);
+}
+function classText(id,have){
+  const key=POOLS[id].sk.find(s=>s.key),out=["Grows from "+FED[id]+"."];
+  if(key)out.push("Level 10: "+key.n+". "+key.keytx);
+  for(const h of have){const M=MERGES[[h,id].sort().join("+")];
+    if(M)out.push("Can merge with "+POOLS[h].n+" into "+M.n+".")}
+  return out.join(" ");
+}
+function openOffers(){
+  const p=G.p,ids=classOffers(),left=3-activePools().length;
+  if(!ids.length){
+    msg(left>0?"No class on offer yet. Dig, cook, host, survey, read: work puts them there.":"All three class slots are taken.","mg-sys");return}
+  const opts=ids.map(id=>{p.asked[id]=1;
+    return{label:POOLS[id].n,desc:classText(id,activePools())+" "+p.prom[id]+" XP of work already done.",fn:()=>takeClass(id)}});
+  opts.push({label:"Not yet",desc:"They stay on offer, and the work you do still counts.",fn:()=>closeModal()});
+  choiceModal("TAKE UP A CLASS \u00b7 "+left+(left>1?" SLOTS":" SLOT")+" OPEN",opts);
+}
+/* after camping: ask once there is something to choose between, and only when the list has grown */
+function askOffers(){
+  const ids=classOffers();
+  if(ids.length>1&&ids.some(id=>!G.p.asked[id]))openOffers();
+}
+function takeClass(id){
+  const p=G.p,xp=p.prom[id]||0;
+  if(!activatePool(id))return;
+  delete p.prom[id];
+  addPoolXP(p.pools[id],xp);
+  renderHud();saveGame();
+  processForks();
 }
 function totalUnbanked(){let t=0;for(const k in G.p.unb)t+=G.p.unb[k];return t}
 function bankXP(){
@@ -1814,15 +1927,17 @@ function bankXP(){
   for(const id in p.unb){
     const amt=Math.floor(p.unb[id]*bonusMult*(1+behv("bankb")/100));
     banked+=amt;
-    const pool=p.pools[id];
-    if(pool){pool.xp+=amt;while(pool.xp>=xpNeedPool(id,pool.lvl))poolLevelUp(pool)}
+    const pool=p.pools[liveId(id)];
+    if(pool)addPoolXP(pool,amt);
   }
   p.unb={};p.batch=new Set();
+  if(banked>0)creditBooks(banked);
   if(banked>0)announce("Banked "+banked+" XP"+(bonusMult>1?" (x"+bonusMult.toFixed(2)+" variety)":"")+".","watch");
   if(banked>=1000)award("economist");
   renderHud();
   return banked;
 }
+function addPoolXP(pool,amt){pool.xp+=amt;while(pool.xp>=xpNeedPool(pool.id,pool.lvl))poolLevelUp(pool)}
 function checkEvolve(){
   const p=G.p,E=EVOS[p.race.id];
   if(!E||p.evolved)return;
@@ -1839,7 +1954,7 @@ function poolLevelUp(pool){
   pool.lvl++;
   const disp=pool.fork||POOLS[pool.id].n;
   announce(disp+" Level "+pool.lvl+".","watch",true);
-  if(pool.id===p.org.id){
+  if(pool.id===orgPoolId()){
     const gain=Math.max(1,ri(1,Math.ceil((p.race.hd+p.org.hdb)/2))+smod(p.st[4]));
     p.mhp+=gain;p.hp+=gain;
     const o=p.msp;p.msp=spMax();p.sp+=Math.max(0,p.msp-o);
@@ -1847,7 +1962,7 @@ function poolLevelUp(pool){
     for(const b of learned)announce("Spell learned: "+SPELLS[b[0]].n+".","watch");
   }
   grantSkill(pool);
-  if([10,20,30].includes(pool.lvl)&&!pool.merged)G.forkQueue.push({pool,tier:pool.lvl});
+  if([20,30].includes(pool.lvl)||(pool.lvl===10&&!pool.merged))G.forkQueue.push({pool,tier:pool.lvl});
   quip("lvl");
   checkEvolve();
 }
@@ -1858,7 +1973,8 @@ function gainSk(pool,n,b){
   const o=p.msp;p.msp=spMax();if(p.msp>o)p.sp+=p.msp-o;
 }
 function grantSkill(pool){
-  const auth=(POOLS[pool.id]?POOLS[pool.id].sk:[]).find(s=>s.lv===pool.lvl&&!pool.sk.some(x=>x.n===s.n));
+  const auth=poolSrc(pool.id).flatMap(c=>POOLS[c]?POOLS[c].sk:[]).sort((a,b)=>a.lv-b.lv)
+    .find(s=>s.lv<=pool.lvl&&!pool.sk.some(x=>x.n===s.n));
   const s=auth||Object.assign({},pick(FILLER));
   gainSk(pool,s.n,s.b);
   announce("Skill: "+s.n+" obtained."+(s.keytx?" "+s.keytx:""),"watch");
@@ -2040,7 +2156,7 @@ function genLevel(depth,first){
   G.mons=[];G.items=[];G.threshold=null;G.wallHp={};
   G.hostedHere=false;G.tookDmgThisFloor=false;G.explored80=false;
   G.veinsTotal=veins;G.veinsDug=0;
-  G.floorTurns=0;G.nextAudit=0;G.supHint=0;G._targeting=null;G._spellTarget=null;
+  G.floorTurns=0;G.nextAudit=0;G.auditWarned=0;G.supHint=0;G._targeting=null;G._spellTarget=null;
   if(G.p){const om=G.p.maxDepth||1;G.p.maxDepth=Math.max(om,depth);
     if(G.p.god===1&&G.p.maxDepth>om)G.p.piety=(G.p.piety||0)+1;}
   if(depth===24){
@@ -2214,6 +2330,7 @@ function genLevel(depth,first){
   }
   if(!G.ambient[si]){G.ambient[si]=1;
     announce(S.n+".","watch",true);msg(pick(S.amb),"mg-watch");
+    if(deepMul()>1)msg("Everything here is tougher than its kind above: "+Math.round(deepMul()*100-100)+"% more health and damage.","mg-sys");
     if(si===2&&TONE===0)msg("You cannot mute the librarian.","mg-watch")}
   if(behv("veinSense"))for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(G.map[y][x]===T_VEIN)G.seen[y][x]=true;
   if(behv("beacon")){
@@ -2304,18 +2421,22 @@ const BACKS=[
  {id:"gravehand",n:"a gravehand",ab:{rSpore:1},gold:25,debt:"Sixty plots dug. Fifty-nine stayed shut."},
  {id:"debtor",n:"a debtor",ab:{},gold:150,debt:"The principal is paid. The interest followed you down."},
  {id:"chorister",n:"a lapsed chorister",ab:{rNull:1},gold:10,debt:"You still know the hymn. It knows you skipped a verse."}];
+const CACHEK=["THE SEALED PAGE","THE COMPANY PURSE","THE DEEP LIBRARY"];
+function readingLines(){
+  const R=G.reading;if(!R)return[];
+  return[CACHEK[R.cacheK]+", buried at "+(R.cacheD*50)+" feet"+(R.cacheDone?" (paid out)":"")+".",
+    R.grudge?"THE GRUDGE. "+R.grudge+" knows your name"+(G.uniqDead[R.grudge]?" (settled)":"")+".":"",
+    "THE HOUR. The crew forms "+(R.crewD<=13?"early":R.crewD>=17?"late":"on schedule")+
+      (R.crewSkip?". One chair stays empty: "+R.crewSkip+" never signed":"")+"."].filter(Boolean);
+}
 function buildReading(){
-  const cacheKinds=["THE SEALED PAGE","THE COMPANY PURSE","THE DEEP LIBRARY"];
   const ck=ri(0,2),cacheD=ri(Math.min(19,Math.max(6,(G.depth||1)+1)),20);
   const alive=UNIQ.filter(u2=>!G.uniqDead[u2.def.n]);
   const gr=alive.length?pick(alive).def.n:null;
   const hr=pick([[13,"early"],[15,"on schedule"],[17,"late"]]);
   const skip=Math.random()<.25?pick(CREW).n:null;
   G.reading={cacheD,cacheK:ck,grudge:gr,crewD:hr[0],crewSkip:skip,cacheDone:false};
-  announce("The Watcher draws three cards.","watch",true);
-  announce("First: "+cacheKinds[ck]+", buried at "+(cacheD*50)+" feet.","watch",true);
-  if(gr)announce("Second: THE GRUDGE. "+gr+" knows your name.","watch",true);
-  announce("Third: THE HOUR. The crew forms "+hr[1]+(skip?". One chair stays empty: "+skip+" never signed":"")+".","watch",true);
+  for(const t of readingLines())announce("The Watcher draws a card: "+t,"watch");
 }
 function pickMon(depth){
   const dd=depth+(Math.random()<.08?ri(2,5):0);
@@ -2325,7 +2446,7 @@ function pickMon(depth){
   return pick(MONS.filter(m=>!m.fl.boss&&!m.fl.uq).slice(-6));
 }
 function spawnMon(def,x,y,ally,ttl){
-  const hp=Math.max(1,Math.round(dice(def.hp[0],def.hp[1])*(def.hpx||1)*G.diff.mhpm));
+  const hp=Math.max(1,Math.round(dice(def.hp[0],def.hp[1])*(def.hpx||1)*G.diff.mhpm*deepMul()));
   const m={def,x,y,hp,mhp:hp,acc:0,ally:!!ally,ttl:ttl||0,
     asleep:(def.fl.noSleep||ally)?false:Math.random()<.55,aware:!!ally};
   if(def.fl.swift)m.def=Object.assign({},def,{sp:(def.sp||1)*1.6});
@@ -2428,7 +2549,7 @@ function renderLog(){
   }).join("");
 }
 /* ============ player actions ============ */
-function poolHasSkill(id,name){const pl=G.p.pools[id];return!!(pl&&pl.sk.some(s=>s.n===name))}
+function poolHasSkill(id,name){const pl=G.p.pools[liveId(id)];return!!(pl&&pl.sk.some(s=>s.n===name))}
 function passableFor(m,x,y){
   if(x<1||y<1||x>=MW-1||y>=MH-1)return false;
   const t=G.map[y][x];
@@ -2445,7 +2566,9 @@ function doPlayerMove(dx,dy){
     if(m.ally){m.x=p.x;m.y=p.y;p.x=nx;p.y=ny;G.lastMove=true;endTurn();return}
     if(m.def.fl.shop&&!m.hostile){openShop(m);return}
     if(m.def.fl.heart&&!G.veinFight){veinDoor(m);return}
-    playerAttack(m);G.lastMove=false;endTurn();return;
+    playerAttack(m);
+    for(let i=extraSwings();i>0&&!G.over&&!m.phased&&!m.def.fl.visit&&G.mons.includes(m);i--)playerAttack(m);
+    G.lastMove=false;endTurn();return;
   }
   const t=G.map[ny][nx];
   if(p.status.ghost>0&&t!==undefined){
@@ -2538,6 +2661,7 @@ function pickUp(){
   if(it.art){award("armed");announce(it.art+". It remembers being made.","watch",true)}
   endTurn();
 }
+function extraSwings(){return G.p.org.id!=="warrior"?0:charLvl()>=24?2:charLvl()>=12?1:0}
 function weaponDamage(m){
   const p=G.p,it=p.eq.w;
   const w=it?WEAPONS[it.k]:{d:[1,2]};
@@ -2584,6 +2708,7 @@ function playerAttack(m){
     if(behv("critShield"))p.status.shield=Math.max(p.status.shield,behv("critShield"))}
   if(p.status.brand>0){dmg*=3;notes.push("branded")}
   G._slept=wasAsleep;
+  dmg=oreDmg(m,dmg,p.eq.w?WEAPONS[p.eq.w.k]:null);
   const dead=damageMon(m,dmg,p.org.id);
   if(!dead)msg("You hit the "+m.def.n+" ("+dmg+(notes.length?", "+notes.join(", "):"")+"). "+Math.max(0,Math.ceil(m.hp))+"/"+m.mhp+" left.","mg-hit");
   const vp=behv("vamp");
@@ -2601,9 +2726,19 @@ function playerAttack(m){
     m.asleep=true;m.aware=false;msg("It nods off mid-fight.","mg-mag")}
   if(behv("cleave")){for(const o of G.mons.slice())if(!o.ally&&o!==m&&dist(p.x,p.y,o.x,o.y)<=1)damageMon(o,behv("cleave"),p.org.id)}
 }
+/* Veyn is mostly ore by now: a pick is the right tool, edges and arrows are the wrong ones */
+function oreDmg(m,dmg,w){
+  if(m.def.fl.uq!=="veyn")return dmg;
+  if(w&&w.pickax){
+    if(!m.oreBit){m.oreBit=1;msg("The pick bites. This is the work it was made for.","mg-good")}
+    return Math.ceil(dmg*1.5)}
+  if(!w||w.blunt)return dmg;
+  if(!m.oreSkid){m.oreSkid=1;
+    announce("It skids off him, half spent. He is mostly ore by now. A pick would bite; anything blunt, or a spell, would do.","watch",true)}
+  return Math.max(1,Math.ceil(dmg/2));
+}
 function damageMon(m,dmg,poolId){
   if(m.def.fl.heart&&!G.veinFight){msg("It does not notice. It is busy dreaming you.","mg-shard");return false}
-  if(m.def.fl.uq==="veyn")dmg=Math.max(1,Math.ceil(dmg/2));
   const fc=G._crit?"df-crit":"df-hit";G._crit=false;
   dmgFloat(m.x,m.y,dmg,fc);
   if(m.def.fl.visit){if(monSeen(m)&&Math.random()<.25)msg("It is not entirely here. Not yet.","mg-mag");return false}
@@ -2696,7 +2831,7 @@ function killMon(m,poolId){
     announce("The grudge settles. Its effects are yours, plus interest.","watch",true);}
   p.killCt[def.n]=k+1;
   p.batch.add(def.n);
-  tag(poolId||p.org.id,xp);
+  tag(poolId||p.org.id,xp);shareKill(xp);
   p.kills++;G.ktt=(G.ktt||0)+1;G.killsFloor=(G.killsFloor||0)+1;
   if(G.ktt>=3)award("overkill");
   msg("The "+def.n+" dies. +"+xp+" unbanked"+(k===0?" (first)":"")+".","mg-good");
@@ -2745,6 +2880,8 @@ function hurt(dmg,src){
     if(bonus("cheat")>0&&!G.cheatUsed){
       G.cheatUsed=true;p.hp=1;
       announce("ONE MORE DAWN. The blow lands on someone you already buried.","watch",true);
+      if(mergeActive("Wake")){let n=0;for(const o of G.mons)if(o.thrall&&o.hp<o.mhp){o.hp=o.mhp;n++}
+        if(n)msg("Your dead are made whole.","mg-shard")}
     }else{die(src&&src.def?src.def.n:(src||"the dark"));return}
   }
   if(p.hp<0.05*p.mhp)award("closecall");
@@ -2837,22 +2974,7 @@ function endTurn(){
   }
   monsterPhase(tfrac);
   if(G.over)return;
-  if(G.depth<24&&!G.over){
-    G.floorTurns=(G.floorTurns||0)+1;
-    const ath=(G.diffI===3?420:560)-40*Math.min(3,G.stain||0);
-    if(G.floorTurns===ath-120)announce("This floor's ledger is overdue. Someone is being sent.","watch",true);
-    if(G.floorTurns===ath||(G.nextAudit&&G.floorTurns===G.nextAudit)){
-      const ar=pick(G.rooms),as=freeSpot(ar);
-      if(as){const asi=stratumIdx(G.depth);
-        const am=spawnMon({g:"X",c:"#ff5a4a",n:"THE AUDIT",hp:[8+G.depth,8],ac:12+asi*2,
-          sk:12+G.depth,dmg:[2,5+asi],sp:1.5,xp:5,d:[G.depth,G.depth],
-          fl:{noSleep:1,phase:1,audit:1}},as.x,as.y);
-        am.aware=true;
-        announce("THE AUDIT arrives, through the wall, holding your file.","watch",true);
-        G.nextAudit=G.floorTurns+220;
-      }
-    }
-  }
+  passFloorTime(1);
   if(G._waited){G.waitStreak=(G.waitStreak||0)+1;G._waited=false;
     if(G.waitStreak===100&&!META.pat){
       META.pat=1;saveMeta();award("patience");
@@ -2966,7 +3088,7 @@ function monsterAct(m){
   /* unique gimmicks */
   if(fl.uq==="veyn"&&!m.enraged&&m.hp<m.mhp/2){m.enraged=true;
     m.def=Object.assign({},m.def,{dmg:[m.def.dmg[0]+1,m.def.dmg[1]]});
-    msg("FOREMAN VEYN remembers the quota. He speeds up.","mg-dmg")}
+    msg("FOREMAN VEYN remembers the quota. He swings harder.","mg-dmg")}
   if(fl.uq==="meridian"&&m.aware&&!targetAlly&&losClear(m.x,m.y,p.x,p.y)&&d>1&&m.nul<=0){
     m.grav=(m.grav||0)+1;
     if(m.grav>=4){m.grav=0;
@@ -3041,13 +3163,13 @@ function monsterAct(m){
         if(monSeen(m))msg("The "+m.def.n+" assembles something that hates you.","mg-mag");return}
     }
     if(!targetAlly&&fl.caster&&losClear(m.x,m.y,p.x,p.y)&&d>=2&&d<=7&&Math.random()<.35){
-      const dmg=Math.max(1,Math.round(dice(2,4+stratumIdx(G.depth))*G.diff.mdm));
+      const dmg=Math.max(1,Math.round(dice(2,4+stratumIdx(G.depth))*G.diff.mdm*deepMul()));
       msg("The "+m.def.n+" hurls a bolt ("+dmg+").","mg-mag");
       hurt(dmg,m);return;
     }
     if(!targetAlly&&fl.shoot&&losClear(m.x,m.y,p.x,p.y)&&d>=2&&d<=7&&Math.random()<.4){
       if(Math.random()<hitChance(m.def.sk*2,playerAC())){
-        const dmg=Math.max(1,Math.round(dice(m.def.dmg[0],m.def.dmg[1])*G.diff.mdm));
+        const dmg=Math.max(1,Math.round(dice(m.def.dmg[0],m.def.dmg[1])*G.diff.mdm*deepMul()));
         msg("The "+m.def.n+" fires ("+dmg+").","mg-dmg");hurt(dmg,m);
       }else msg("The "+m.def.n+" fires and misses.","mg-hit");
       return;
@@ -3055,7 +3177,7 @@ function monsterAct(m){
     if(!targetAlly&&fl.breath&&losClear(m.x,m.y,p.x,p.y)&&d<=5&&(m.wind||Math.random()<.25)){
       if(!m.wind){m.wind=1;msg("The "+m.def.n+" inhales.","mg-dmg");return}
       m.wind=0;
-      let dmg=Math.round((dice(fl.breath,6)+2)*G.diff.mdm);
+      let dmg=Math.round((dice(fl.breath,6)+2)*G.diff.mdm*deepMul());
       if(saveThrow())dmg=Math.ceil(dmg/2);
       if(fl.brEl){const e=elDmg(dmg,fl.brEl);dmg=e.d;
         msg("The "+m.def.n+" breathes "+fl.brEl+" ("+dmg+e.t+").","mg-dmg");}
@@ -3097,7 +3219,7 @@ function monHitPlayer(m){
   if(p.status.prone>0)ch=Math.min(.95,ch+.15);
   if(fl.uq==="aleph")ch=Math.max(ch,.85);
   if(Math.random()>ch){msg("The "+m.def.n+" misses you.","mg-hit");return}
-  let dmg=Math.max(1,Math.round(dice(m.def.dmg[0],m.def.dmg[1])*G.diff.mdm));
+  let dmg=Math.max(1,Math.round(dice(m.def.dmg[0],m.def.dmg[1])*G.diff.mdm*deepMul()));
   let etag="";
   if(fl.el){const e=elDmg(dmg,fl.el);dmg=e.d;etag=e.t}
   msg("The "+m.def.n+" hits you ("+dmg+etag+").","mg-dmg");
@@ -3283,6 +3405,7 @@ function fireBow(){
       let dmg=Math.max(1,dice(b.d[0],b.d[1])+smod(p.st[3])+(it.b||0)+bonus("dmg"));
       if(it.x&&it.x.slay&&t.def.fl[it.x.slay])dmg*=2;
       if(Math.random()*100<bonus("critc")){dmg*=2;G._crit=true}
+      dmg=oreDmg(t,dmg,b);
       const dead=damageMon(t,dmg,p.org.id);
       msg((b.gun?"The shot takes":"Your shot hits")+" the "+t.def.n+" ("+dmg+")"+(dead?": down.":"."),"mg-hit");
       if(!dead&&behv("reel")&&ri(1,100)<=behv("reel")){
@@ -3395,7 +3518,7 @@ function quaff(it){
   if(wasUnknown){p.ct.quaffRow++;
     tag("alchemist",Math.floor(8*stratumMult(G.depth)));
     if(p.ct.quaffRow>=3)award("taste");
-  }else p.ct.quaffRow=0;
+  }else{p.ct.quaffRow=0;tag("alchemist",Math.floor(3*stratumMult(G.depth)))}
   msg("You drink: "+POTIONS[k].n+".","mg-sys");
   const pB=n=>Math.floor(n*(1+behv("potb")/100));
   if(k==="clw"){p.hp=Math.min(p.mhp,p.hp+pB(dice(2,8)));p.status.pois=Math.max(0,p.status.pois-4)}
@@ -3405,7 +3528,7 @@ function quaff(it){
   else if(k==="speed")p.status.haste=ri(15,25);
   if((k==="clw"||k==="csw"||k==="heal")&&mergeActive("Chirurgeon"))p.hp=Math.min(p.mhp,p.hp+dice(2,8));
   if(mergeActive("Transmuter Royal"))p.sp=Math.min(p.msp,p.sp+2);
-  else if(k==="wit"){p.sp=p.msp;msg("Your thoughts line up and salute.","mg-good")}
+  if(k==="wit"){p.sp=p.msp;msg("Your thoughts line up and salute.","mg-good")}
   else if(k==="pois"){
     if(p.race.ab.rPois||bonus("rPois")>0||bonus("quaffsafe")>0)msg("It tastes rude but harmless.","mg-good");
     else{p.status.pois+=ri(8,14);msg("Poison. Of course.","mg-dmg")}
@@ -3415,6 +3538,8 @@ function quaff(it){
   }
   endTurn();
 }
+/* what a vial of rating r holds: up to 4 as marked, then half a step for each step of the label */
+function vialPower(r){return clamp(r<=4?r:4+Math.ceil((r-4)/2),2,7)}
 function drinkVial(it){
   const p=G.p;
   removeInv(it);
@@ -3422,14 +3547,14 @@ function drinkVial(it){
   if(p.shards.length<3){
     const opts=[];
     for(let i=0;i<3;i++){
-      const pw=genPower(clamp(Math.min(it.r,4),2,4),null,true);
+      const pw=genPower(vialPower(it.r),null,true);
       opts.push({label:pw.name+" ("+pw.cls+" "+pw.rating+")",
         desc:pw.desc+(pw.db.length?". Cost: "+pw.db.map(d=>DRAWS[d].tx).join("; "):""),
         fn:()=>{p.shards.push(pw);p.shard=pw;p.triggered=true;award("vialed");
           announce("The vial takes, quietly. "+pw.name+". "+pw.cls+" "+pw.rating+". No cost.","shard",true);
           renderHud();endTurn()}});
     }
-    announce("Three futures settle out of suspension. Small ones, and clean. Choose.","shard",true);
+    announce("Three futures settle out of suspension. Clean ones. Choose.","shard",true);
     choiceModal("THE VIAL",opts);
     return;
   }
@@ -3523,8 +3648,38 @@ function currentRoomTiles(){
   else for(let y=p.y-1;y<=p.y+1;y++)for(let x=p.x-1;x<=p.x+1;x++)s.add(x+","+y);
   return s;
 }
+function auditHere(){return G.mons.some(m=>m.def.fl.audit)}
 function dangerNearby(){
-  return G.mons.some(m=>!m.ally&&m.aware&&monSeen(m)&&losClear(m.x,m.y,G.p.x,G.p.y));
+  return auditHere()||G.mons.some(m=>!m.ally&&m.aware&&monSeen(m)&&losClear(m.x,m.y,G.p.x,G.p.y));
+}
+/* ---- the floor's clock: walking, resting, cooking and hosting all spend it ---- */
+function auditIn(){ // turns until the next Audit, or null where none comes
+  if(G.depth>=24)return null;
+  const lim=(G.diffI===3?480:620)-40*Math.min(3,G.stain||0);
+  return Math.max(0,(G.nextAudit||lim)-(G.floorTurns||0));
+}
+function auditNote(){
+  const n=auditIn();
+  if(n===null)return"";
+  if(auditHere())return" The Audit is on this floor: no rest until it is dealt with, or left behind.";
+  return" The Audit comes to this floor in "+n+".";
+}
+function passFloorTime(n){
+  G.floorTurns=(G.floorTurns||0)+n;
+  const left=auditIn();
+  if(left===null)return;
+  if(left<=120&&!G.nextAudit&&!G.auditWarned){G.auditWarned=1;
+    announce("This floor's ledger is overdue. Someone is being sent.","watch",true)}
+  if(left>0)return;
+  const as=freeSpot(pick(G.rooms));
+  if(!as)return;
+  const asi=stratumIdx(G.depth);
+  const am=spawnMon({g:"X",c:"#ff5a4a",n:"THE AUDIT",hp:[8+G.depth,8],ac:12+asi*2,
+    sk:12+G.depth,dmg:[2,5+asi],sp:1.5,xp:5,d:[G.depth,G.depth],
+    fl:{noSleep:1,phase:1,audit:1}},as.x,as.y);
+  am.aware=true;
+  announce("THE AUDIT arrives, through the wall, holding your file.","watch",true);
+  G.nextAudit=G.floorTurns+220;
 }
 function restAct(){
   const p=G.p;
@@ -3544,6 +3699,7 @@ function restAct(){
     announce("The Threshold holds. This room is yours for a while.","watch",true);
   }
   tag("innkeeper",2);
+  passFloorTime(30);
   saveGame();
   fov();renderAll();
   processForks();
@@ -3576,7 +3732,7 @@ function cookAct(){
     p.inv.push({t:"meal"});msg("Enough left over for a field ration.","mg-good");
   }
   announce("Well Fed: regeneration and focus, "+p.status.wellfed+" turns.","watch");
-  p.turn+=5;
+  p.turn+=5;passFloorTime(5);
   fov();renderAll();
   processForks();
 }
@@ -3599,8 +3755,8 @@ function hostAct(){
   if(p.ct.host>=5)award("host");
   tag("innkeeper",Math.floor(10*stratumMult(G.depth)));
   msg("You set a small fire, pour for absent friends, and host the dark itself. +"+heal+" HP.","mg-good");
+  p.turn+=10;passFloorTime(10);
   saveGame();
-  p.turn+=10;
   fov();renderAll();
   processForks();
 }
@@ -3614,13 +3770,14 @@ function eligibleMerges(){
   return out;
 }
 function mergeAct(){
+  if(G.forkQueue.length){msg("Settle the fork first. Then merge.","mg-sys");processForks();return}
   const pairs=eligibleMerges();
   if(!pairs.length){msg("No two classes are ready to merge. Both need level 10 and common ground.","mg-sys");return}
   const opts=pairs.map(([a,b])=>{
     const key=[a,b].sort().join("+");
     const M=MERGES[key]||{n:POOLS[a].n+"-"+POOLS[b].n,b:{mhp:4,hit:1},d:"An unlisted merger. The paperwork writes itself."};
     return{label:POOLS[a].n+" + "+POOLS[b].n+" = "+M.n,
-      desc:M.d+" IRREVERSIBLE. Frees a class slot.",
+      desc:M.d+" ("+skillLine(M.b)+") IRREVERSIBLE. Frees a class slot.",
       fn:()=>performMerge(a,b,M)};
   });
   opts.push({label:"Not yet",desc:"Keep them separate.",fn:()=>{closeModal()}});
@@ -3629,12 +3786,15 @@ function mergeAct(){
 function performMerge(a,b,M){
   const p=G.p,pa=p.pools[a],pb=p.pools[b];
   const id="m_"+[a,b].sort().join("_");
-  const merged={id,lvl:Math.max(pa.lvl,pb.lvl),xp:0,sk:pa.sk.concat(pb.sk),fork:M.n,merged:true};
-  gainSk(merged,M.n+" (merge)",M.b);
+  const top=pa.lvl!==pb.lvl?(pa.lvl>pb.lvl?pa:pb):(pa.xp>=pb.xp?pa:pb);
+  const merged={id,lvl:top.lvl,xp:top.xp,sk:pa.sk.concat(pb.sk),fork:M.n,merged:true};
   const tookOrigin=(a===p.org.id||b===p.org.id)||(p.orgPool&&(a===p.orgPool||b===p.orgPool));
-  delete p.pools[a];delete p.pools[b];
+  const owed=(p.unb[a]||0)+(p.unb[b]||0);
+  delete p.pools[a];delete p.pools[b];delete p.unb[a];delete p.unb[b];
   p.pools[id]=merged;
+  if(owed)p.unb[id]=owed;
   if(tookOrigin)p.orgPool=id;
+  gainSk(merged,M.n+" (merge)",M.b);
   award("merge");
   announce("Merge: "+M.n+", level "+merged.lvl+". There is no undo. A slot stands empty.","watch",true);
   if(tookOrigin)announce("Your origin pours into it. Every kill feeds "+M.n+" now.","watch",true);
@@ -3646,44 +3806,47 @@ function openCamp(){
   const p=G.p;
   const parts=p.inv.filter(i=>i.t==="part").length;
   const opts=[
-    {label:"Rest and bank ("+totalUnbanked()+" XP waiting)",desc:"Full recovery. Converts unbanked XP to your classes. 30 turns.",fn:restAct},
-    {label:"Cook ("+parts+" parts)",desc:"Consume up to 3 monster parts for a lasting meal.",fn:cookAct},
-    {label:"Host a ritual"+(G.hostedHere?" (done here)":""),desc:"Once per floor. Small heal, a blessing, Innkeeper's trade.",fn:hostAct},
-    {label:"Merge classes",desc:eligibleMerges().length?"Offers available.":"Requires two side classes at 10+ sharing ground.",fn:mergeAct},
+    {label:"Rest and bank ("+totalUnbanked()+" XP waiting)",desc:"Full recovery. Converts unbanked XP to your classes. Takes 30 turns."+auditNote(),fn:restAct},
+    {label:"Cook ("+parts+" parts)",desc:"Consume up to 3 monster parts for a lasting meal. Takes 5 turns.",fn:cookAct},
+    {label:"Host a ritual"+(G.hostedHere?" (done here)":""),desc:"Once per floor. Small heal, a blessing, Innkeeper's trade. Banks XP. Takes 10 turns.",fn:hostAct},
+    {label:"Merge classes",desc:eligibleMerges().length?"Offers available.":"Needs two classes at level 10 that share ground. Your origin counts.",fn:mergeAct},
     {label:"Save slots",desc:"Scratch this descent into one of ten notches, or load another.",fn:openSlots},
     {label:"Your ledger",desc:"Everything the Watcher has on you: stats, coverage, classes, shard.",fn:openMe},
     {label:"Leave to title",desc:"Stop here without dying. Your descent is saved; resume with Continue.",fn:leaveToTitle},
   ];
+  if(activePools().length<3){const o=classOffers();
+    opts.splice(3,0,{label:"Take up a class"+(o.length?" ("+o.length+" on offer)":""),
+      desc:o.length?o.map(id=>POOLS[id].n).join(", ")+".":"Nothing on offer yet. Dig, cook, host, survey, read: work puts classes here.",fn:openOffers})}
+  if(G.forkQueue.length)opts.unshift({label:"Settle a fork",desc:"A class of yours is waiting for an answer.",fn:processForks});
   choiceModal("CAMP",opts);
 }
 /* ============ forks ============ */
 function processForks(){
-  if(!G.forkQueue.length)return;
-  const f=G.forkQueue.shift();
-  const pool=f.pool;
-  buildForkChoice(pool,f.tier);
+  if(G.forkQueue.length)buildForkChoice(G.forkQueue[0]);
+  else askOffers();
 }
-function buildForkChoice(pool,tier){
-  const opts=[];
+function buildForkChoice(f){
+  const pool=f.pool,tier=f.tier,opts=[];
+  const took=()=>{G.forkQueue=G.forkQueue.filter(x=>x!==f);closeModal();renderHud();saveGame();processForks()};
   if(tier===10&&POOLS[pool.id]){
     for(const fk of POOLS[pool.id].forks){
-      opts.push({label:"["+fk.n+"]",desc:fk.d,
+      opts.push({label:"["+fk.n+"]",desc:fk.d+" ("+skillLine(fk.b)+")",
         fn:()=>{pool.fork=fk.n;gainSk(pool,fk.n+" (fork)",fk.b);
           award("fork");
           announce(POOLS[pool.id].n+" forks: ["+fk.n+"].","watch",true);
-          closeModal();renderHud();processForks()}});
+          took()}});
     }
   }else{
     const trio=[{n:"Deep Focus",b:{dmg:2}},{n:"Warded",b:{ac:2,save:1}},{n:"Enduring",b:{mhp:8}}];
     for(const fk of trio){
-      opts.push({label:"["+fk.n+"]",desc:"Advancement at "+tier+".",
+      opts.push({label:"["+fk.n+"]",desc:"Advancement at "+tier+": "+skillLine(fk.b)+".",
         fn:()=>{gainSk(pool,fk.n+" ("+tier+")",fk.b);
           announce((pool.fork||POOLS[pool.id].n)+" advances: ["+fk.n+"].","watch",true);
-          closeModal();renderHud();processForks()}});
+          took()}});
     }
   }
   opts.push({label:"Stay the course",desc:"+1 to hit, +1 AC. No drama.",
-    fn:()=>{gainSk(pool,"Tempered",{hit:1,ac:1});closeModal();renderHud();processForks()}});
+    fn:()=>{gainSk(pool,"Tempered",{hit:1,ac:1});took()}});
   choiceModal("THE "+(pool.fork||POOLS[pool.id].n).toUpperCase()+" DIVERGES",opts);
 }
 /* ============ renderer ============ */
@@ -3725,17 +3888,19 @@ function stageH(){if(!CH)sizeCanvas();return CH}
 /* ============ map zoom (pinch) ============ */
 const ZMIN=0.55,ZMAX=3;
 let ZOOM=1;
-try{const z=parseFloat(localStorage.getItem("uh2zoom"));if(z>=ZMIN&&z<=ZMAX)ZOOM=z}catch(e){}
+const LOGROOM=96; // px the message lines can take up at the bottom of the map
+const ZKEY="uh2zoom2"; // zooms saved under the old key were relative to smaller tiles
+function tileBase(W,H){return Math.min(W/17,H/19,Math.max(24,W/29))}
+try{const z=parseFloat(localStorage.getItem(ZKEY));if(z>=ZMIN&&z<=ZMAX)ZOOM=z}catch(e){}
 function setZoom(z){
   ZOOM=clamp(z,ZMIN,ZMAX);
-  try{localStorage.setItem("uh2zoom",ZOOM.toFixed(3))}catch(e){}
+  try{localStorage.setItem(ZKEY,ZOOM.toFixed(3))}catch(e){}
   if(G)draw();
 }
 let PANX=0,PANY=0,PLAST=null;
 function viewGeom(W,H){
   if(W===undefined){W=stageW();H=stageH()}
-  const base=Math.min(W/29,H/19);
-  const ts=Math.max(6,Math.floor(base*ZOOM));
+  const ts=Math.max(6,Math.floor(tileBase(W,H)*ZOOM));
   const p=G.p;
   if(!isFinite(PANX)||!isFinite(PANY)){PANX=0;PANY=0}
   if(!PLAST||PLAST.x!==p.x||PLAST.y!==p.y){PLAST={x:p.x,y:p.y};PANX=0;PANY=0}
@@ -3750,7 +3915,7 @@ function viewGeom(W,H){
   }
   if(fitH>=MH){PANY=0;VH=MH;oy=0;py=Math.floor((H-MH*ts)/2)}
   else{
-    const cy=clamp(p.y+0.5+PANY-fitH/2,0,MH-fitH);
+    const cy=clamp(p.y+0.5+PANY-fitH/2,0,MH-fitH+LOGROOM/ts);
     PANY=cy+fitH/2-p.y-0.5;
     oy=Math.floor(cy);py=-Math.round((cy-oy)*ts);
     VH=Math.min(MH-oy,Math.ceil(fitH)+1);
@@ -3759,8 +3924,7 @@ function viewGeom(W,H){
 }
 function panBy(dx,dy){
   const W=stageW(),H=stageH();
-  const base=Math.min(W/29,H/19);
-  const ts=Math.max(6,Math.floor(base*ZOOM));
+  const ts=Math.max(6,Math.floor(tileBase(W,H)*ZOOM));
   PANX+=dx/ts;PANY+=dy/ts;
   if(!PRAF)PRAF=requestAnimationFrame(()=>{PRAF=0;if(G)draw()});
 }
@@ -4055,6 +4219,9 @@ function drawMini(W){
     return;
   }
   MM={x:x0-pad,y:y0-pad,w:MW*sc+pad*2,h:MH*sc+pad*2};
+  const v=viewGeom();
+  const under=o=>{const sx=v.px+(o.x-v.ox)*v.ts,sy=v.py+(o.y-v.oy)*v.ts;return sx+v.ts>MM.x&&sy<MM.y+MM.h};
+  if(under(G.p)||G.mons.some(m=>!m.def.fl.heart&&monSeen(m)&&under(m)))CTX.globalAlpha=.25;
   CTX.fillStyle="rgba(10,12,18,.72)";
   CTX.fillRect(MM.x,MM.y,MM.w,MM.h);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
@@ -4073,6 +4240,7 @@ function drawMini(W){
   }
   CTX.fillStyle="#ffffff";
   CTX.fillRect(x0+G.p.x*sc-1,y0+G.p.y*sc-1,sc+2,sc+2);
+  CTX.globalAlpha=1;
 }
 function renderHud(){
   if(!G)return;
@@ -4089,6 +4257,7 @@ function renderHud(){
   if(S.haste>0)stx.push("FAST");if(S.shield>0)stx.push("WARD");if(S.wellfed>0)stx.push("FED");
   if(S.rage>0)stx.push("RAGE");if(S.ghost>0)stx.push("MIST");if(S.brand>0)stx.push("BRAND");
   if(S.veil>0)stx.push("VEIL");if(S.form>0)stx.push("FORM");if(S.migraine>0)stx.push("ACHE");
+  {const n=auditIn();if(n!==null&&n<=120&&!auditHere())stx.push("AUDIT "+n)}
   if(S.stun>0)stx.push("RUNG");if(S.held>0)stx.push("HELD");if(S.prone>0)stx.push("DOWN");
   if(stx.length)h+='<div style="color:var(--blood)">'+stx.join(" ")+"</div>";
   h+='<div class="dep" style="color:'+PAL.acc+'">'+(G.depth*50)+" ft · "+p.gold+"g</div>";
@@ -4098,9 +4267,11 @@ function renderHud(){
     const pl=G.p.pools[id];
     const nm=(pl.fork||(POOLS[id]?POOLS[id].n:id)).slice(0,9);
     const pw=clamp(Math.round(100*pl.xp/Math.max(1,xpNeedPool(id,pl.lvl))),0,100);
-    pc+='<span class="chip'+(id===p.org.id?" orig":"")+'" data-pool="'+id+
+    pc+='<span class="chip'+(id===orgPoolId()?" orig":"")+'" data-pool="'+id+
       '" style="background:linear-gradient(90deg,rgba(224,163,74,.30) '+pw+'%,transparent '+pw+'%)">'+nm+" "+pl.lvl+"</span>";
   }
+  if(G.forkQueue.length)pc+='<span class="chip offer" id="offerChip">fork waiting</span>';
+  else if(classOffers().length)pc+='<span class="chip offer" id="offerChip">+ class</span>';
   pc+='<span id="unb">⌁ '+totalUnbanked()+"</span>";
   if(p.shard){
     let pips="";
@@ -4117,6 +4288,10 @@ function updateCtx(){
   else if(t===T_UP)lbl="Ascend";
   else if(G.items.some(i=>i.x===p.x&&i.y===p.y))lbl="Get";
   el("vCtx").textContent=lbl;
+  const b=p.eq.b,off=(id,v)=>el(id).classList.toggle("off",v);
+  off("vCast",!knownSpells().length);
+  off("vFire",!b||!!(BOWS[b.k].gun&&!(b.ammo>0)));
+  off("vPower",!(p.shards&&p.shards.length));
 }
 function renderAll(){draw();renderHud();renderLog()}
 /* ============ stairs ============ */
@@ -4336,7 +4511,7 @@ function openInv(){
     '<div style="font-size:11px;color:var(--ink);margin-top:3px">'+STATN.map((n,i)=>n+" "+p.st[i]).join("  ")+"</div>"+
     '<div style="font-size:10px;color:var(--faint)">AC '+playerAC()+" · DR "+drTotal()+" · hit +"+meleeSkill()+" · crit "+bonus("critc")+"%</div>"+
     (function(){const pl=p.pools[orgPoolId()];if(!pl)return"";
-      const need=xpNeedPool(p.org.id,pl.lvl),w=clamp(Math.round(100*pl.xp/Math.max(1,need)),0,100);
+      const need=xpNeedPool(orgPoolId(),pl.lvl),w=clamp(Math.round(100*pl.xp/Math.max(1,need)),0,100);
       return '<div style="font-size:10px;color:var(--dim);margin-top:5px">'+(pl.fork||p.org.name)+" level "+pl.lvl+
         ' · '+(need-pl.xp)+' to next</div>'+
         '<div class="sbar" style="height:6px;margin-top:2px"><div class="sfill" style="width:'+w+'%"></div></div>';})();
@@ -4378,7 +4553,7 @@ function openInv(){
     const nx=rep.n>1?' <span style="color:var(--gold)">×'+rep.n+"</span>":"";
     let d="";
     if(it.t==="dev")d=DEVICES[it.k].d;
-    if(it.t==="vial")d="A power in suspension. Drinking is a decision.";
+    if(it.t==="vial")d="Holds a rating "+vialPower(it.r)+" power, with no cost attached. Drinking is a decision.";
     if(it.t==="crate")d="Sealed. Spectacle's wages.";
     if(it.t==="part")d="Cookable at camp.";
     if(it.art){
@@ -4490,11 +4665,12 @@ function openHelp(){
    ["Move","Tap adjacent tiles or use the pad. Tap far tiles to autowalk. Diagonals matter."],
    ["Fight","Move into a monster. Tap a distant one to fire your readied bow or gun."],
    ["Dig","Move into a wall with a pick in your pack. Amber % veins pay ore."],
-   ["XP","Kills accrue UNBANKED (⌁). New monster types pay double; repeats decay. Bank by resting at Camp. Die and the unbanked dies with you."],
-   ["Classes","Your origin is one class pool of three. Digging, cooking, hosting, surveying and quaffing unknowns open new pools. Level 10 forks. Two side classes at 10+ can merge, once, forever."],
+   ["XP","Kills accrue UNBANKED (⌁). New monster types pay double; repeats decay. Bank by resting at Camp. Die and the unbanked dies with you. What you banked stays on the Company's books and earns a head start on later descents."],
+   ["Resting","Rest at Camp heals you fully and banks your XP, but it spends 30 turns of the floor's time. Overstay and THE AUDIT comes through the wall for you. It comes again every 220 turns until you leave."],
+   ["Classes","Your origin is one of three classes, and every kill feeds it. Digging, cooking, hosting, surveying, reading and potions put other classes on offer: choose up to two from Camp. Those grow by their own work and a quarter of every kill. Level 10 forks. Two classes at 10 that share ground can merge, once, forever."],
    ["Shard","Fall below 20% HP with two hostiles watching and you may trigger a power. Powers cost cooldowns and conditions, never SP. Vials are the other way in."],
    ["The Watcher","It narrates. It rewards spectacle with crates. The tone dial on the title screen sets how much it talks."],
-   ["Depth","Every 4 floors the stratum changes: new fauna, new loot dialect, new voice. THE FIRST TRIGGER holds floor 20. The Witness shift alone opens what lies beneath."],
+   ["Depth","Every 4 floors the stratum changes: new fauna, new loot dialect, new voice. Below 400 feet everything also gets tougher: 12% more health and damage, then 18%, then 24%. Half that on the Tourist shift. THE FIRST TRIGGER holds floor 20. The Witness shift alone opens what lies beneath."],
    ["The Store","The Company Store trades on stratum floors and sometimes between. Coin buys gear, vials, ammunition. Your surplus sells."],
    ["Relics","Named things with histories surface down here. Tap one in your Pack to read its provenance. Some are cursed into strength."],
    ["Papers","Fragments of the colony's record are scattered per stratum. The Log keeps your Paper Trail and your Ledger of Kills."]];
@@ -4558,13 +4734,16 @@ function openPoolModal(id){
     const need=xpNeedPool(id,pl.lvl),togo=Math.max(0,need-pl.xp);
     const w=clamp(Math.round(100*pl.xp/Math.max(1,need)),0,100);
     const r=document.createElement("div");r.className="row";
-    r.innerHTML='<b style="font-size:16px">LEVEL '+pl.lvl+(id===p.org.id?" · origin":pl.merged?" · merged":"")+"</b>"+
+    r.innerHTML='<b style="font-size:16px">LEVEL '+pl.lvl+(id===orgPoolId()?" · origin":"")+(pl.merged?" · merged":"")+"</b>"+
       '<div class="sbar" style="margin:6px 0 4px;height:12px"><div class="sfill" style="width:'+w+'%"></div></div>'+
       '<div class="d">'+pl.xp+" / "+need+" banked · <b style=\"color:var(--acc)\">"+togo+" to level "+(pl.lvl+1)+
       "</b> · ⌁ "+(p.unb[id]||0)+" unbanked waiting at camp</div>";
     L.appendChild(r);
   }
-  if(id===p.org.id)mrow(L,"Origin pool","Drives HP and SP gains, your spellbook, and base combat math.");
+  if(id===orgPoolId())mrow(L,"Origin pool","Drives HP and SP gains, your spellbook, and base combat math.");
+  if(pl.merged)mrow(L,"Made of",poolSrc(id).map(c=>POOLS[c].n).join(" and "));
+  {const fed=poolSrc(id).map(c=>FED[c]).filter(Boolean);
+   mrow(L,"Fed by",(id===orgPoolId()?["every kill"]:[]).concat(fed).join("; ")+(id===orgPoolId()?"":"; and a quarter of every kill"));}
   if(base)mrow(L,"Ground",base.tags.join(", "));
   for(const s of pl.sk)mrow(L,s.n,skillLine(s.b));
   if(base){
@@ -4610,6 +4789,7 @@ function openMe(){
   if(p.bg)mrow(L,"Outstanding",p.bg.debt);
   {let sl="";for(let i=0;i<5;i++)sl+=STATN[i]+" "+p.st[i]+" ("+(smod(p.st[i])>=0?"+":"")+smod(p.st[i])+")"+(i<4?" · ":"");
    mrow(L,"Attributes",sl);}
+  {const R=readingLines();if(R.length)mrow(L,"The Watcher's cards",R.join("<br>"));}
   mrow(L,"Body",p.hp+"/"+p.mhp+" HP · "+p.sp+"/"+p.msp+" SP · speed "+(pspd()>=0?"+":"")+pspd());
   mrow(L,"In a fight","AC "+playerAC()+" · DR "+drTotal()+" · +"+meleeSkill()+" to hit · "+bonus("critc")+"% crit");
   mrow(L,"Coverage",covStr().replace(/^Coverage: /,""));
@@ -4626,8 +4806,8 @@ function openMe(){
   {const ids=activePools();
    for(const id of ids){const pl=p.pools[id];
      mrow(L,(pl.fork||(POOLS[id]?POOLS[id].n:id))+" "+pl.lvl+(id===orgPoolId()?" (origin)":""),
-       pl.xp+" / "+xpNeedPool(id,pl.lvl)+" to next"+(id===orgPoolId()?" · every kill feeds this one":" · fed only by its own work"));}
-   if(ids.length<3)mrow(L,"Open slots",(3-ids.length)+" class slot(s) still empty. Doing new work fills them.");}
+       pl.xp+" / "+xpNeedPool(id,pl.lvl)+" to next"+(id===orgPoolId()?" · every kill feeds this one":" · its own work, and a quarter of every kill"));}
+   if(ids.length<3)mrow(L,"Open slots",(3-ids.length)+" class slot(s) still empty. Work you do puts classes on offer; take one up from Camp.");}
   {const ub=totalUnbanked();
    mrow(L,"Unbanked",ub?ub+" XP riding on you. Camp to bank it, die to lose it.":"Nothing riding. Clean.");}
   if(p.shards&&p.shards.length){
@@ -4678,7 +4858,8 @@ function openMonModal(m){
   mrow(L,'<span style="color:'+d.c+'">'+d.g+"</span> "+d.n,
     Math.max(0,Math.ceil(m.hp))+"/"+m.mhp+" HP · "+cond+(m.asleep?" · asleep":m.aware?" · has your scent":" · unaware"));
   const msv=mSpd(m),svw=msv>=1.35?"very quick":msv>=1.15?"quick":msv>=0.86?"steady":msv>=0.65?"slow":"crawling";
-  mrow(L,"Hits for "+d.dmg[0]+"d"+d.dmg[1],"AC "+d.ac+" · "+svw+" (x"+msv.toFixed(2)+")"+(m.hst>0?" · HASTED":"")+(m.slw>0?" · SLOWED":"")+(m.afraid>0?" · BROKEN":"")+(d.fl.uq?" · NAMED":""));
+  const mul=G.diff.mdm*deepMul();
+  mrow(L,"Hits for "+d.dmg[0]+"d"+d.dmg[1]+(Math.abs(mul-1)>.005?" ×"+mul.toFixed(2):""),"AC "+d.ac+" · "+svw+" (x"+msv.toFixed(2)+")"+(m.hst>0?" · HASTED":"")+(m.slw>0?" · SLOWED":"")+(m.afraid>0?" · BROKEN":"")+(d.fl.uq?" · NAMED":""));
   if(d.prt)mrow(L,"PRT file",d.prt+(m.phased?" · PHASED OUT":""));
   const F=d.fl,words=[];
   if(F.pack)words.push("hunts in packs");if(F.pois)words.push("venomous");if(F.undead)words.push("undead");
@@ -4700,6 +4881,7 @@ function openMonModal(m){
   const MR2=MRES[d.n];if(MR2)for(const el3 in MR2){const rv=MR2[el3];
     if(rv>=2)words.push(el3+"-proof");else if(rv>=1)words.push("resists "+el3);else words.push("weak to "+el3)}
   if(words.length)mrow(L,"Habits",words.join(", "));
+  if(F.uq==="veyn")mrow(L,"Mostly ore by now","Blades and arrows do half damage. A pick does half again as much. Blunt weapons, spells and grenades do full. He is slow: you can walk away.");
   if(!p.ct.inspected)p.ct.inspected={};
   if(!p.ct.inspected[d.n]){p.ct.inspected[d.n]=1;tag("scribe",Math.floor(4*stratumMult(G.depth)))}
   const k=p.killCt[d.n]||0;
@@ -4743,6 +4925,7 @@ function snapshotG(){
     depth:G.depth,diffI:G.diffI,won:G.won,ach:G.ach,artsOut:G.artsOut,uniqDead:G.uniqDead,crew:G.crew||null,reading:G.reading||null,visitStage:G.visitStage||0,
     balrogDead:G.balrogDead,ambient:G.ambient,wallHp:G.wallHp,hostedHere:G.hostedHere,
     tookDmgThisFloor:G.tookDmgThisFloor,explored80:G.explored80,killsFloor:G.killsFloor||0,
+    bankRun:G.bankRun||0,floorTurns:G.floorTurns||0,nextAudit:G.nextAudit||0,auditWarned:G.auditWarned||0,
     map:G.map,seen:G.seen,rooms:G.rooms,items:G.items,mons:G.mons,msgs:G.msgs.slice(-40),
     threshold:G.threshold?{tiles:[...G.threshold.tiles],turns:G.threshold.turns}:null,
     fq:G.forkQueue.map(f=>({id:f.pool.id,tier:f.tier})),robbed:G.robbed,
@@ -4750,7 +4933,7 @@ function snapshotG(){
     idPot:G.idPot,idScr:G.idScr,potLook:G.potLook,scrLook:G.scrLook,
     p:{race:p.race,org:p.org,st:p.st,gold:p.gold,kills:p.kills,turn:p.turn,inv:p.inv,eqIdx,
        status:p.status,shard:p.shard,triggered:p.triggered,en:p.en||0,maxDepth:p.maxDepth||1,
-       pools:p.pools,unb:p.unb,batch:[...p.batch],killCt:p.killCt,ct:p.ct,
+       pools:p.pools,unb:p.unb,prom:p.prom,asked:p.asked,batch:[...p.batch],killCt:p.killCt,ct:p.ct,
        found:p.found,codex:p.codex,visSeen:p.visSeen,name:p.name||"",orgPool:p.orgPool||null,shards:p.shards||[],shardI:(p.shards&&p.shard)?Math.max(0,p.shards.indexOf(p.shard)):0,trigT:(p.trigT===undefined?undefined:p.trigT),bgId:(p.bg?p.bg.id:null),prtSeen:p.prtSeen||{},killCt:p.killCt||{},killStr:p.killStr||{},god:(p.god===undefined?null:p.god),piety:p.piety||0,godCd1:p.godCd1||0,godCd2:p.godCd2||0,godG:p.godG||0,godK:p.godK||0,evolved:p.evolved,
        x:p.x,y:p.y,hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp}}});
 }
@@ -4767,7 +4950,7 @@ function restoreG(str){
   const g=d.g,rp=g.p;
   const p={race:rp.race,org:rp.org,st:rp.st,gold:rp.gold,kills:rp.kills,turn:rp.turn,
     inv:rp.inv,eq:{},status:rp.status,shard:null,triggered:rp.triggered,
-    en:rp.en||0,maxDepth:rp.maxDepth||g.depth||1,pools:rp.pools,unb:rp.unb,batch:new Set(rp.batch),
+    en:rp.en||0,maxDepth:rp.maxDepth||g.depth||1,pools:rp.pools,unb:rp.unb,prom:rp.prom||{},asked:rp.asked||{},batch:new Set(rp.batch),
     killCt:rp.killCt,ct:rp.ct,found:rp.found||{},codex:rp.codex||[],
     visSeen:rp.visSeen||{},name:rp.name||genName(),orgPool:rp.orgPool||null,shards:rp.shards||(rp.shard?[rp.shard]:[]),trigT:rp.trigT,bg:(rp.bgId&&BACKS.find(b9=>b9.id===rp.bgId))||null,prtSeen:rp.prtSeen||{},killCt:rp.killCt||{},killStr:rp.killStr||{},god:(rp.god===undefined?null:rp.god),piety:rp.piety||0,godCd1:rp.godCd1||0,godCd2:rp.godCd2||0,godG:rp.godG||0,godK:rp.godK||0,evolved:rp.evolved||null,
     x:rp.x,y:rp.y,hp:rp.hp,mhp:rp.mhp,sp:rp.sp,msp:rp.msp};
@@ -4778,6 +4961,7 @@ function restoreG(str){
     threshold:g.threshold?{tiles:new Set(g.threshold.tiles),turns:g.threshold.turns}:null,
     forkQueue:[],ambient:g.ambient,wallHp:g.wallHp,hostedHere:g.hostedHere,
     tookDmgThisFloor:g.tookDmgThisFloor,explored80:g.explored80,killsFloor:g.killsFloor,
+    bankRun:g.bankRun||0,floorTurns:g.floorTurns||0,nextAudit:g.nextAudit||0,auditWarned:g.auditWarned||0,
     map:g.map,seen:g.seen,rooms:g.rooms,mons:g.mons,items:g.items,
     idPot:g.idPot,idScr:g.idScr,potLook:g.potLook,scrLook:g.scrLook,ktt:0,
     diffI:(g.diffI===undefined?1:g.diffI),diff:DIFFS[g.diffI===undefined?1:g.diffI],
@@ -4935,6 +5119,8 @@ function renderSheet(){
    '<div id="shStats" class="flash">'+rows+
    '<div style="text-align:right;font-size:11px;color:var(--dim);margin-top:2px">rolled total <b style="color:var(--ink);font-size:14px">'+tot+"</b> / 100</div></div>"+
    '<div class="pricebox">Shift: <b>'+DIFFS[CR.diffI].n+"</b> · Advancement price: "+race.xp+"% × "+org.xp+"% × "+Math.round(DIFFS[CR.diffI].xr*100)+"% = <b>"+Math.round(price*DIFFS[CR.diffI].xr)+"% XP</b> to your origin pool. Side classes pay the race and shift rates.</div>"+
+   '<button id="shIssue" style="width:100%;text-align:left;font-size:12px;margin:0 0 10px">Company issue: <b style="color:var(--gold)">'+issueName(META.issue)+"</b>"+
+     '<span style="display:block;color:var(--dim);font-size:11px">'+booksLine()+(ISSUE[0].at<=onBooks()?". Tap to change.":". XP you bank counts, win or lose.")+"</span></button>"+
    "<div style='font-size:12px;color:var(--dim);line-height:1.8'>"+
    "HP "+hp+" · Kit: "+WEAPONS[org.kit.w].n+", "+ARMORS[org.kit.a].n+(org.kit.b?", "+BOWS[org.kit.b].n:"")+"<br>"+
    "Race: "+race.abtx+"<br>Origin: "+org.abtx+"<br>"+
@@ -4942,11 +5128,12 @@ function renderSheet(){
    '<div class="navrow" style="margin-top:14px"><button id="shBack" class="ghost">Back</button>'+
    '<button id="shReroll">Reroll</button><button id="shGo" class="primary">Descend</button></div>';
   el("shBack").onclick=()=>{CR.step=2;show("create");renderCreate()};
+  el("shIssue").onclick=openIssue;
   el("shReroll").textContent="Reroll dice";
   el("shReroll").onclick=()=>{CR.rolls=rollStats();renderSheet()};
   el("shGo").onclick=()=>{
     show("game");sizeCanvas();
-    newGame(race,org,CR.rolls,CR.diffI);
+    newGame(race,org,CR.rolls,CR.diffI,META.issue);
     renderAll();
   };
 }
@@ -5000,7 +5187,7 @@ function showEnding(key){
   e.className="screen on won";
   e.innerHTML="<h2>"+T[key][0]+"</h2>"+
    '<div class="sub">'+T[key][1]+"</div>"+
-   '<div class="stats"><b>'+p.kills+"</b> kills · <b>"+p.gold+"</b> gold · <b>"+p.turn+"</b> turns · shift: "+DIFFS[G.diffI].n+"</div>"+
+   '<div class="stats"><b>'+p.kills+"</b> kills · <b>"+p.gold+"</b> gold · <b>"+p.turn+"</b> turns · shift: "+DIFFS[G.diffI].n+"<br>"+booksLine()+"</div>"+
    '<div class="sub" style="font-style:italic">'+epilogueFor()+"</div>"+
    '<div style="color:var(--watch);font-size:12px">[The record ends here. Yours, anyway.]</div>'+
    '<button class="primary" id="againBtn2" style="min-width:200px">Roll another</button>'+
@@ -5023,7 +5210,8 @@ function die(cause){
    '<div class="stats">'+pools+"<br>"+
    ((p.shards&&p.shards.length)?p.shards.map(s=>s.name+" · "+s.cls+" "+s.rating).join("<br>")+"<br>":"")+
    "<b>"+p.kills+"</b> kills · <b>"+p.gold+"</b> gold · <b>"+p.turn+"</b> turns<br>"+
-   "<b>"+lost+"</b> unbanked XP, forfeit</div>"+
+   "<b>"+num(lost)+"</b> unbanked XP, forfeit<br>"+
+   "<b>"+num(G.bankRun||0)+"</b> banked XP, kept<br>"+booksLine()+"</div>"+
    '<div style="color:var(--watch);font-size:12px">['+pick(QUIPS.death)+"]</div>"+
    '<button class="primary" id="againBtn" style="min-width:200px">Roll another</button>'+
    '<button class="ghost" id="titleBtn" style="min-width:200px;color:var(--dim)">Title</button>';
@@ -5043,7 +5231,7 @@ function winGame(){
   e.innerHTML="<h2>THE FIRST TRIGGER FALLS</h2>"+
    '<div class="sub">One thousand feet down, the attention becomes undivided.</div>'+
    '<div class="stats"><b>'+p.kills+"</b> kills · <b>"+p.gold+"</b> gold · <b>"+p.turn+"</b> turns<br>"+
-   (p.shard?p.shard.name+" carried you here.":"No shard. It respects that more.")+"</div>"+
+   (p.shard?p.shard.name+" carried you here.":"No shard. It respects that more.")+"<br>"+booksLine()+"</div>"+
    '<div class="sub" style="font-style:italic">'+epilogueFor()+"</div>"+
    '<div style="color:var(--watch);font-size:12px">[It begins, politely, to applaud.]</div>'+
    '<button class="primary" id="contBtn" style="min-width:200px">Keep descending</button>'+
@@ -5094,6 +5282,7 @@ el("hudPools").addEventListener("click",e=>{
   if(!G)return;
   const c=e.target.closest("[data-pool]");
   if(c){openPoolModal(c.getAttribute("data-pool"));return}
+  if(e.target.closest("#offerChip")){G.forkQueue.length?processForks():openOffers();return}
   if(e.target.closest("#unb")){openUnbModal();return}
   if(e.target.closest("#shardChip"))openShardModal();
 });
@@ -5153,7 +5342,7 @@ el("cv").addEventListener("touchend",e=>{
   if(PINCH){
     if(e.touches.length<2){
       PINCH=null;
-      try{localStorage.setItem("uh2zoom",ZOOM.toFixed(3))}catch(err){}
+      try{localStorage.setItem(ZKEY,ZOOM.toFixed(3))}catch(err){}
       LPS=true;
     }
     e.preventDefault();

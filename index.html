@@ -398,7 +398,7 @@ function refreshMeta(){
 /* ============ races ============ */
 const RACES=[
 {id:"human",name:"Human",mods:[0,0,0,0,0],hd:10,xp:100,infra:0,ab:{},
- abtx:"No gifts, no debts.",blurb:"The baseline. Levels faster than anyone still breathing."},
+ abtx:"No gifts, no debts.",blurb:"The baseline. Of those still breathing, only kobolds learn faster."},
 {id:"halfelf",name:"Half-Elf",mods:[0,1,0,1,-1],hd:9,xp:110,infra:1,ab:{stealth:1,save:1},
  abtx:"Quiet step. Slippery mind.",blurb:"A little of everything, a mastery of nothing."},
 {id:"dwarf",name:"Dwarf",mods:[2,-3,2,-2,2],hd:11,xp:120,infra:5,ab:{noBlind:1},
@@ -414,7 +414,7 @@ const RACES=[
 {id:"highelf",name:"High-Elf",mods:[1,3,-1,1,1],hd:10,xp:145,infra:0,ab:{seeInv:1,save:5},
  abtx:"Sees the unseen. Excellent saves.",blurb:"Pays dearly for the privilege of being born better."},
 {id:"kobold",name:"Kobold",mods:[-1,-1,0,2,2],hd:8,xp:90,infra:3,ab:{rPois:1,spd:2},
- abtx:"Immune to poison.",blurb:"The discount race. Cheap to level, cheap to bury."},
+ abtx:"Immune to poison. Quick on their feet.",blurb:"The discount race. Cheap to level, cheap to bury."},
 {id:"ghul",name:"Ghul",mods:[1,-1,0,1,2],hd:10,xp:115,infra:4,ab:{rPois:1,ghul:1},
  abtx:"Eats the fallen for strength. Poison-proof.",
  blurb:"The Company hired gravediggers. Some of them stayed for the benefits."},
@@ -422,10 +422,10 @@ const RACES=[
  abtx:"Company property. Staff pricing, everywhere, always.",
  blurb:"Repossessed at birth. The badge is under the skin. So is the interest."},
 {id:"drakeling",name:"Drakeling",mods:[1,1,-1,0,1],hd:10,xp:130,infra:3,ab:{rFire:1},
- abtx:"Cold blood, patient lungs. Something is folded up inside. Fire slides off.",
+ abtx:"Cold blood, patient lungs. Something is folded up inside. Fire does half damage.",
  blurb:"Sold to the Company as lizardkin labor. The paperwork was wrong."},
 {id:"revenant",name:"Revenant",mods:[1,0,1,0,-2],hd:9,xp:95,infra:4,ab:{rPois:1,noBlind:1,seeInv:1,rFrost:1},
- abtx:"Poison-proof, blind-proof, cold-proof, sees the unseen. Regenerates slowly, if at all.",
+ abtx:"Poison-proof, blind-proof, sees the unseen. Cold does half damage. Regenerates slowly, if at all.",
  blurb:"You have done this before. You do not remember finishing.",hidden:1,noRegen:1}];
 
 /* ============ spells ============ */
@@ -439,7 +439,7 @@ const SPELLS={
  tele:{n:"Teleport",sp:8,tx:"long random teleport"},
  clw:{n:"Cure Light Wounds",sp:1,tx:"heal 2d8, ease poison"},
  bless:{n:"Bless",sp:2,tx:"+hit and +AC, briefly"},
- orb:{n:"Orb of Draining",sp:4,tx:"3d6, double vs undead"},
+ orb:{n:"Orb of Draining",sp:4,tx:"3d6+lvl/2, double vs undead"},
  csw:{n:"Cure Serious Wounds",sp:4,tx:"heal 4d8, cure poison and blindness"},
  shield:{n:"Sanctuary",sp:6,tx:"+4 AC, briefly"},
  breath:{n:"Wyrm Breath",sp:6,tx:"5d6+lvl/2 fire at a foe in sight, yours alone"},
@@ -585,7 +585,7 @@ const MERGES={
  "cartographer+miner":{n:"Deep Surveyor",b:{digfast:1,exploreb:2,goldb:1},d:"Below the map, another map."},
  "cook+innkeeper":{n:"Hearthmaster",b:{restb:2,cookb:2,mhp:4},d:"The smell alone restores morale."},
  "alchemist+priest":{n:"Chirurgeon",b:{restb:2,quaffsafe:2,save:1},d:"Half prayer, half prescription."},
- "ranger+rogue":{n:"Stalker",b:{stealth:2,critc:8,hit:1},d:"Seen once. Regretted once. First strikes on the unaware always crit."},
+ "cartographer+ranger":{n:"Stalker",b:{stealth:2,critc:8,hit:1},d:"Seen once. Regretted once. First strikes on the unaware always crit."},
  "gambler+rogue":{n:"Cardsharp",b:{critc:10,stealth:2,luck:3},d:"Every fight is a rigged table."},
  "gambler+innkeeper":{n:"Pit Boss",b:{goldb:2,luck:3,save:1},d:"The Company Store pays you better rates."},
  "mourner+priest":{n:"Requiem",b:{restb:2,save:2,mhp:4},d:"Hosting becomes a full rite: heal and cleanse."},
@@ -756,16 +756,16 @@ const DRAWS={
 const CLASSIF={
  Mover:{mk:r=>({key:"blink",mag:4+r,cd:8,d:"step "+(4+r)+" tiles sideways through nothing"})},
  Shaker:{mk:r=>({key:"gravpull",mag:r,cd:12,d:"wrench every visible foe 2 tiles and bruise them"})},
- Brute:{mk:r=>({key:"rage",mag:r,cd:22,pb:{dr:Math.ceil(r/3)},d:"passive: shrug "+Math.ceil(r/3)+" damage. Active: brief fury"})},
- Breaker:{mk:r=>({key:"ghost",mag:3+Math.ceil(r/2),cd:20,d:"become untouchable mist for "+(3+Math.ceil(r/2))+" turns"})},
- Master:{mk:r=>({key:"summon",mag:Math.ceil(r/3),cd:26,d:"call "+Math.ceil(r/3)+" bound servant(s) for a while"})},
+ Brute:{mk:r=>({key:"rage",mag:r,cd:22,pb:{dr:Math.ceil(r/3)},d:"passive: shrug "+Math.ceil(r/3)+" damage. Active: +3 to hit and shrug 1 more for "+(8+r)+" turns"})},
+ Breaker:{mk:r=>({key:"ghost",mag:3+Math.ceil(r/2),cd:20,d:"mist for "+(3+Math.ceil(r/2))+" turns, or until you attack: walls let you through and nothing finds you"})},
+ Master:{mk:r=>({key:"summon",mag:Math.ceil(r/3),cd:26,d:"call "+Math.ceil(r/3)+" bound servant"+(r>3?"s":"")+" for "+(10+r)+" turns"})},
  Tinker:{mk:r=>({key:"tinker",mag:r,cd:26,d:"improvise a device with "+(2+Math.ceil(r/2))+" charges"})},
  Blaster:{mk:r=>({key:"bolt",mag:r,cd:6,d:(2+Math.ceil(r/2))+"d6 at the nearest foe"})},
  Thinker:{mk:r=>({key:"mindmap",mag:r,cd:24,pb:{critc:r},d:"passive: +"+r+"% crits. Active: read the level"})},
- Striker:{mk:r=>({key:"brand",mag:r,cd:10,d:"your next blows land x3, briefly"})},
- Changer:{mk:r=>({key:"form",mag:r,cd:26,d:"borrowed shape: +STR +CON, claws, for a while"})},
+ Striker:{mk:r=>({key:"brand",mag:r,cd:10,d:"your blows land x3 for 5 turns"})},
+ Changer:{mk:r=>({key:"form",mag:r,cd:26,d:"borrowed shape: +3 damage and +1 AC for "+(12+r)+" turns"})},
  Trump:{mk:r=>({key:"nullify",mag:5+r,cd:20,d:"visible foes lose breath, spells and tricks for "+(5+r)+" turns"})},
- Stranger:{mk:r=>({key:"veil",mag:4+Math.ceil(r/2),cd:18,d:"everything forgets you for "+(4+Math.ceil(r/2))+" turns"})}};
+ Stranger:{mk:r=>({key:"veil",mag:1+Math.ceil(r/2),cd:18,d:"everything forgets you for "+(1+Math.ceil(r/2))+" turns, or until you attack"})}};
 const KEYSTONES=[
  {n:"FAULTLINE STEP",c:"Mover",m:"gravity"},{n:"MARROW SLING",c:"Mover",m:"bone"},
  {n:"LOW CEILING",c:"Shaker",m:"gravity"},{n:"CHOIR SLAM",c:"Shaker",m:"sound"},
@@ -794,7 +794,7 @@ function powerColor(pw){const m=MEDIA.find(x=>x[0]===pw.med);return m?m[1]:"#c88
 function shardBonus(key){
   const p=G&&G.p;if(!p||!p.shards)return 0;
   let v=0;
-  for(const s of p.shards)if(s.pb&&s.pb[key])v+=s.pb[key]+Math.floor(s.rating/3);
+  for(const s of p.shards){const C=CLASSIF[s.cls];v+=(C&&C.mk(s.rating).pb||{})[key]||0}
   return v;
 }
 const CAUSE_CLS={
@@ -819,7 +819,7 @@ const CAUSE_TX={
 };
 function triggerCause(){
   const p=G.p;
-  const near=G.mons.filter(m=>!m.ally&&m.aware&&dist(m.x,m.y,p.x,p.y)<=8);
+  const near=G.mons.filter(m=>foe(m)&&m.aware&&dist(m.x,m.y,p.x,p.y)<=8);
   const adj=near.filter(m=>dist(m.x,m.y,p.x,p.y)<=1).length;
   if(p.status.pois>0)return "poison";
   if(p.status.held>0||p.status.stun>0||p.status.prone>0)return "pinned";
@@ -833,7 +833,7 @@ function triggerCause(){
 function triggerBlast(){
   const p=G.p;let moved=0;
   for(const m of G.mons){
-    if(m.ally)continue;
+    if(!foe(m)||m.def.fl.heart)continue;
     if(dist(m.x,m.y,p.x,p.y)>7)continue;
     let best=null,bd=-1;
     for(let i=0;i<50;i++){
@@ -854,7 +854,7 @@ function checkTrigger(){
   if(p.hp>=thr*p.mhp)return;
   if(p.trigT!==undefined&&p.turn-p.trigT<150)return;
   p.trigT=p.turn;p.triggered=true;
-  const near=G.mons.filter(m=>!m.ally&&m.aware&&dist(m.x,m.y,p.x,p.y)<=8);
+  const near=G.mons.filter(m=>foe(m)&&m.aware&&dist(m.x,m.y,p.x,p.y)<=8);
   const threat=near.reduce((a,m)=>Math.max(a,m.def.xp||0),0);
   const tb=threat>=150?3:threat>=60?2:threat>=20?1:0;
   const statuses=["pois","blind","stun","held","prone"].filter(k=>p.status[k]>0).length;
@@ -903,7 +903,7 @@ function checkSecondTrigger(){
   renderHud();
 }
 function shardFeed(){/* shards no longer grow from kills. Only triggers deepen them. */}
-const BUILD="v18 · 26 Dec";
+const BUILD="v19 · 26 Dec";
 const INVMAX=30;
 /* ============ items ============ */
 const WEAPONS={
@@ -942,10 +942,10 @@ const POTIONS={
  str:{n:"Strength"},speed:{n:"Speed"},pois:{n:"Poison"},wit:{n:"Clear Thought"}};
 const SCROLLS={map:{n:"Magic Mapping"},tele:{n:"Teleport"},aggr:{n:"Aggravation"},enh:{n:"Enchantment"},
  brand:{n:"Weapon Brand"},ward:{n:"Warding"},recall:{n:"Manlift Requisition"}};
-const POT_LOOK=["a murky","a bubbling","an oily","a smoky","a glittering","a viscous","a fizzing","a pale","a humming"];
+const POT_LOOK=["murky","bubbling","oily","smoky","glittering","viscous","fizzing","pale","humming"];
 const SCR_LOOK=['"XYZZY PLUGH"','"ELBERETH VLAH"','"NARB OOK"','"ZELGO MER"','"FUM DUIN"','"VAS REL POR"','"HITH OMBRA"'];
 const DEVICES={
- zapper:{n:"Arc Zapper",d:"bolt of 3d6 at the nearest foe"},
+ zapper:{n:"Arc Zapper",d:"3d6 lightning at the nearest foe"},
  mender:{n:"Field Mender",d:"heals 4d8"},
  skipper:{n:"Blink Skipper",d:"short teleport"},
  pinger:{n:"Echo Pinger",d:"reveals the level's shape"},
@@ -961,7 +961,7 @@ const RMODS=[
  {n:"Tollmaster's",beh:{k:"onkillGold",v:12},d:"+12 gold per kill",w:1},
  {n:"Studious",beh:{k:"onkillSp",v:2},d:"+2 SP per kill",w:1},
  {n:"Promising",beh:{k:"xpb",v:20},d:"kills pay +20% unbanked",w:1},
- {n:"Curious",beh:{k:"novG",v:1},d:"novelty decays slower while carried",w:1},
+ {n:"Curious",beh:{k:"novG",v:1},d:"novelty decays slower while worn",w:1},
  {n:"Miser's",beh:{k:"unbGuard",v:1},d:"drains take far less of your promise",w:1},
  {n:"Smoldering",beh:{k:"procBurn",v:25},d:"25%: +2d6 fire on hit",w:1},
  {n:"Arcing",beh:{k:"procShock",v:25},d:"25%: lightning leaps to another foe",w:1},
@@ -980,7 +980,7 @@ const RMODS=[
  {n:"Regicide",beh:{k:"regicide",v:25},d:"+25% damage to named things",w:1},
  {n:"Cornered",beh:{k:"packBite",v:2},d:"+2 damage per extra foe pressing you",w:1},
  {n:"Desperate",beh:{k:"lastStand",v:30},d:"+30% damage below a third of your health",w:1},
- {n:"Rampart",beh:{k:"wallAC",v:1},shl:1,d:"+1 AC per adjacent wall",w:1},
+ {n:"Rampart",beh:{k:"wallAC",v:1},shl:1,d:"+1 AC per adjacent wall, up to +3",w:1},
  {n:"Riposte",beh:{k:"riposte",v:30},d:"30%: answer melee blows in kind",w:1},
  {n:"Distiller's",beh:{k:"potb",v:50},d:"healing potions work half again harder",w:1},
  {n:"Tollbooth",beh:{k:"goldMag",v:2},d:"nearby coin walks to you",w:1},
@@ -998,9 +998,9 @@ const RMODS=[
  {n:"Showman's",beh:{k:"critShield",v:3},d:"crits armor you in applause",w:1},
  {n:"Momentum",beh:{k:"killHaste",v:2},d:"kills lend you speed",w:1},
  {n:"Taxonomist's",beh:{k:"firstx",v:1},d:"first kills pay triple, not double",w:1},
- {n:"Fieldnotes",beh:{k:"fieldnotes",v:1},d:"+1 damage per 10 kinds in your ledger",w:1},
+ {n:"Fieldnotes",beh:{k:"fieldnotes",v:1},d:"+1 damage per 10 kinds in your ledger, up to +5",w:1},
  {n:"Assassin's Ledger",beh:{k:"sleepPay",v:50},d:"sleeping kills pay +50%",w:1},
- {n:"Gilded",beh:{k:"goldAC",v:1},d:"+1 AC per 600 gold carried",w:1},
+ {n:"Gilded",beh:{k:"goldAC",v:1},d:"+1 AC per 600 gold carried, up to +3",w:1},
  {n:"Annotated",beh:{k:"annot",v:8},d:"+8% to hit kinds you have inspected",w:1},
  {n:"Harpoon",beh:{k:"reel",v:35},bow:1,d:"35%: the line reels them to your feet",w:1},
  {n:"Wide-Swing",beh:{k:"cleave",v:2},wep:1,d:"melee spills 2 damage to all pressing you",w:1},
@@ -1149,16 +1149,16 @@ const AFFIX_TX={
  "Brass":"+1 to hit, +1 damage.",
  "Mithril":"+2 to hit, +1 armor class.",
  "Vein-Touched":"+2 damage.",
- "of Slay Undead":"Triple damage against the undead.",
- "of Slay Trolls":"Triple damage against trollkind.",
- "of Slay Dragons":"Triple damage against dragonkind.",
- "of Flame":"Adds 1d6 fire on every hit. Doubles on things weak to fire, nothing on the fireproof.",
- "of Frost":"Adds 1d5 frost on every hit. Doubles on things weak to cold.",
- "of Venom":"A chance to poison what you strike.",
+ "of Slay Undead":"Double damage against the undead.",
+ "of Slay Trolls":"Double damage against trollkind.",
+ "of Slay Dragons":"Double damage against dragonkind.",
+ "of Flame":"Adds 1d6 fire on every hit. Half again on things weak to fire, nothing on the fireproof.",
+ "of Frost":"Adds 1d5 frost on every hit. Half again on things weak to cold, nothing on the coldproof.",
+ "of Venom":"Adds 1d6 venom on every hit. The undead do not notice.",
  "of Clarity":"You cannot be blinded.",
  "of Purity":"You resist poison.",
  "of Light":"+2 infravision. You see warm-blooded creatures two tiles farther in the dark.",
- "of the Stratum":"+1 damage per stratum descended. Grows as you go deeper.",
+ "of the Stratum":"+2 damage.",
  "of Ember-Ward":"Resist fire. Fire damage against you is halved.",
  "of the Cold Seam":"Resist frost. Cold damage against you is halved.",
  "of Spore-Seal":"Resist spore. Spore damage against you is halved.",
@@ -1256,7 +1256,7 @@ function itemName(it){
   if(it.t==="pot")return G.idPot[it.k]?"Potion of "+POTIONS[it.k].n:POT_LOOK[G.potLook[it.k]]+" potion";
   if(it.t==="scr")return G.idScr[it.k]?"Scroll of "+SCROLLS[it.k].n:"scroll "+SCR_LOOK[G.scrLook[it.k]];
   if(it.t==="vial")return"sealed vial (rating "+it.r+")";
-  if(it.t==="part")return capz(it.of)+" part";
+  if(it.t==="part")return named(it.of)?"part of "+it.of:capz(it.of)+" part";
   if(it.t==="gren")return"grenade";
   if(it.t==="meal")return"field ration";
   if(it.t==="note")return'"'+(it.tx?it.tx.t:NOTES[it.id].t)+'" (paper)';
@@ -1266,7 +1266,12 @@ function itemName(it){
   if(it.t==="crate")return["Tin","Bronze","Silver","Gold","Vein-Touched"][it.tier]+" crate";
   return"?";
 }
-function aName(it){const n=itemName(it);return(/^[AEIOUaeiou]/.test(n)?"an ":"a ")+n}
+function named(n){return/[A-Z]/.test(n)&&n===n.toUpperCase()}
+function the(n){return named(n)?n:"the "+n}
+function The(n){return named(n)?n:"The "+n}
+function aName(it){
+  const n=itemName(it);
+  return it.art||it.t==="ammo"||(it.t==="part"&&named(it.of))?n:(/^[AEIOUaeiou]/.test(n)?"an ":"a ")+n}
 function bonusFor(depth){
   if(depth>=16&&Math.random()<.35)return 3;
   if(depth>=10&&Math.random()<.4)return 2;
@@ -1279,7 +1284,8 @@ function affix(it,depth){
     if(ps.length)it.pre=pick(ps);
   }
   if((it.t==="wep"||it.t==="bow"||it.t==="arm")&&Math.random()<.12+depth*.012){
-    const ss=SUFFIX.map((s,i)=>i).filter(i=>SUFFIX[i].minD<=depth);
+    const ss=SUFFIX.map((s,i)=>i).filter(i=>{const s=SUFFIX[i]; // armor does not strike: no blade marks on it
+      return s.minD<=depth&&!(it.t==="arm"&&(s.slay||s.brand||s.venom||s.stratb))});
     if(ss.length){it.suf=pick(ss);it.sufKnown=false}
   }
   return it;
@@ -1311,11 +1317,13 @@ function randItem(depth){
 }
 function dropCrate(tier){
   const t=clamp(tier+ (stratumIdx(G.depth)>=3?1:0),0,4);
-  G.items.push({x:G.p.x,y:G.p.y,it:{t:"crate",tier:t}});
+  dropAt(G.p.x,G.p.y,{t:"crate",tier:t});
   announce("A "+["tin","bronze","silver","gold","vein-touched"][t]+" crate materializes. Spectacle pays.","watch",true);
 }
 function openCrate(it){
-  const p=G.p;p.inv.splice(p.inv.indexOf(it),1);
+  const p=G.p;
+  if(!p.inv.includes(it))return;
+  removeInv(it);
   const tier=it.tier;let got=[];
   const push=x=>{if(x)got.push(x)};
   if(tier<=0){push({t:"pot",k:pick(["clw","clw","csw"])});if(Math.random()<.5)push({t:"scr",k:pick(Object.keys(SCROLLS))})}
@@ -1330,7 +1338,8 @@ function openCrate(it){
   for(let i=0;i<behv("crateb");i++)push(randItem(G.depth+1));
   if(tier>=3&&Math.random()<.35)push(genRelic(G.depth+3));
   tag("gambler",Math.floor(10*stratumMult(G.depth)));
-  for(const g of got){if(g.art)award("armed");if(p.inv.length<22){p.inv.push(g);msg("Inside: "+aName(g)+".","mg-gold")}else G.items.push({x:p.x,y:p.y,it:g})}
+  for(const g of got){if(g.art)award("armed");if(p.inv.length<INVMAX){p.inv.push(g);msg("Inside: "+aName(g)+".","mg-gold")}
+    else{dropAt(p.x,p.y,g);msg("Inside: "+aName(g)+". No room: it lands at your feet.","mg-gold")}}
   endTurn();
 }
 /* ============ the Company Store ============ */
@@ -1340,10 +1349,10 @@ const SHOPK=[
 {n:"THE UNDERWRITER",bark:["All sales are acts of attention.","Your account is... interesting.","Late fees compound. So do you."]},
 {n:"QUARTERMASTER'S GHOST",bark:["Sign for your losses at the cage.","Ammunition is not a right.","Everything here killed somebody once."]},
 {n:"SOMETHING WEARING A SMILE",bark:["Take your time. I have all of yours.","The prices are fair. Fairness is negotiable.","Buy something. It likes when you buy something."]}];
-function priceOf(it){
+function priceOf(it,list){ // list: the price on the books, before anything it holds for or against you
   let v=30;
   const scrip=G&&G.p&&G.p.race.ab.scrip;
-  const markup=(behv("marked")?1.25:1)*(1-behv("discount")/100)*(scrip?0.8:1)*(1+(scrip?0:Math.min(4,(G&&G.stain)||0)*0.10));
+  const markup=list?1:(behv("marked")?1.25:1)*(1-behv("discount")/100)*(scrip?0.8:1)*(1+(scrip?0:Math.min(4,(G&&G.stain)||0)*0.10));
   if(it.t==="pot")v={clw:15,csw:45,heal:130,str:220,speed:95,wit:60,pois:6}[it.k]||30;
   else if(it.t==="scr")v={map:55,tele:85,enh:240,aggr:6,brand:180,ward:120,recall:160}[it.k]||30;
   else if(it.t==="vial")v=280+vialPower(it.r)*90;
@@ -1361,11 +1370,17 @@ function priceOf(it){
   }
   return Math.max(1,Math.round(v*(1+stratumIdx(G.depth)*0.3)*G.diff.price*markup));
 }
-function sellPrice(it){return Math.max(1,Math.floor(priceOf(it)*(mergeActive("Pit Boss")?0.55:0.4)))}
+function sellPrice(it){ // never more than it would charge you to have it back
+  return Math.max(1,Math.floor(Math.min(priceOf(it,true)*(mergeActive("Pit Boss")?0.55:0.4),priceOf(it)*0.9)))}
 function makeKeeper(depth){
   const si=stratumIdx(depth),K=SHOPK[si];
   return{g:"M",c:"#ffd98a",n:K.n,hp:[10+si*4,8],ac:10+si*2,sk:8+si*3,dmg:[2,5+si],sp:1,
     xp:200+si*120,d:[depth,depth],fl:{shop:1,noSleep:1}};
+}
+/* open floor on every side */
+function roomy(x,y){
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(G.map[y+dy][x+dx]!==T_FLOOR)return false;
+  return true;
 }
 function genStock(depth){
   const si=stratumIdx(depth),s=[];
@@ -1386,6 +1401,11 @@ function openShop(m){
   openModal(m.def.n+" · "+p.gold+"g");
   const L=el("mList");
   if(TONE>0)mrow(L,'"'+pick(SHOPK[stratumIdx(G.depth)].bark)+'"',"");
+  if(!roomy(m.x,m.y)){
+    const st=document.createElement("div");st.className="row pickable";
+    st.innerHTML='<b>Step past</b><div class="d">Trade places, and be on your way.</div>';
+    st.onclick=()=>{closeModal();const x=p.x,y=p.y;p.x=m.x;p.y=m.y;m.x=x;m.y=y;G.lastMove=true;endTurn()};
+    L.appendChild(st)}
   mrow(L,"FOR SALE","Tap to buy.");
   for(const it of m.stock.slice()){
     const pr=priceOf(it);
@@ -1412,8 +1432,6 @@ function openShop(m){
     r.innerHTML="<b>"+itemName(it)+"</b>"+'<div class="d">sells for '+pr+" gold</div>";
     r.onclick=()=>{
       removeInv(it);
-      if(it===p.eq.w)p.eq.w=null;if(it===p.eq.b)p.eq.b=null;
-      if(it===p.eq.a)p.eq.a=null;if(it===p.eq.s)p.eq.s=null;
       p.gold+=pr;if(p.gold>=2000)award("pockets");
       m.stock.push(it);
       msg("Sold: "+aName(it)+" for "+pr+"g.","mg-gold");
@@ -1559,13 +1577,14 @@ function throwPotion(it){
   tag("alchemist",Math.floor((wasUnknown?8:3)*stratumMult(G.depth)));
   const t=nearestTarget(1,6);
   if(!t){msg("The bottle shatters on stone. It was "+POTIONS[k].n+".","mg-sys");endTurn();return}
+  reveal();
   t.asleep=false;t.aware=true;
   if(k==="pois"){t.pois=(t.pois||0)+ri(6,10);
-    msg("Glass and gas. The "+t.def.n+" starts dying politely.","mg-dmg")}
+    msg("Glass and gas. "+The(t.def.n)+" starts dying politely.","mg-dmg")}
   else if(k==="clw"||k==="csw"||k==="heal"){
     t.hp=Math.min(t.mhp,t.hp+dice(k==="heal"?8:k==="csw"?4:2,8));
-    msg("It splashes the "+t.def.n+", which appreciates this.","mg-sys")}
-  else msg("It shatters on the "+t.def.n+". It was "+POTIONS[k].n+". Money well spent.","mg-sys");
+    msg("It splashes "+the(t.def.n)+", which appreciates this.","mg-sys")}
+  else msg("It shatters on "+the(t.def.n)+". It was "+POTIONS[k].n+". Money well spent.","mg-sys");
   if(wasUnknown)msg("Noted: that was "+POTIONS[k].n+".","mg-good");
   endTurn();
 }
@@ -1585,7 +1604,7 @@ function devour(it){
   const before=p.hp;
   p.hp=Math.min(p.mhp,p.hp+heal);
   const got=p.hp-before;
-  msg("You devour the "+it.of+(got>0?" (+"+got+").":". There was nothing left to mend."),"mg-good");
+  msg("You devour "+the(it.of)+(got>0?" (+"+got+").":". There was nothing left to mend."),"mg-good");
   if(it.uq)msg("It had a name. Cooked, it would have taught you something that lasts.","mg-watch");
   if(it.g==="h"||it.g==="e")stain(1,"You knew them, in the general sense. It goes in the file.");
   else if(got>0)msg("Cold, honest calories.","mg-good");
@@ -1596,14 +1615,14 @@ function tameTry(it){
   const c=G.mons.find(m=>!m.ally&&dist(p.x,p.y,m.x,m.y)<=1&&
     !m.def.fl.uq&&!m.def.fl.named&&!m.def.fl.boss&&!m.def.fl.shop&&!m.def.fl.heart&&!m.def.fl.audit);
   if(!c){msg("Nothing beside you is interested in dinner. Yet.","mg-sys");return}
-  removeInv(it);
   const cap=1+(poolHasSkill("cook","Monster Chef")?1:0);
   const pets=G.mons.filter(m=>m.ally&&m.pet).length;
-  if(pets>=cap){msg("Your table is full.","mg-sys");endTurn();return}
+  if(pets>=cap){msg("Your table is full. You keep the food.","mg-sys");return}
+  removeInv(it);
   const ch=.35+(c.asleep?.25:0)+(c.hp<c.mhp/2?.15:0)+bonus("cookb")*.06;
   if(Math.random()<Math.min(.85,ch)){
     c.ally=true;c.pet=1;c.aware=true;c.asleep=false;
-    announce("The "+c.def.n+" decides you are the good kind of trouble.","watch",true);
+    announce(The(c.def.n)+" decides you are the good kind of trouble.","watch",true);
     tag("cook",Math.floor(6*stratumMult(G.depth)));
   }else{
     c.asleep=false;c.aware=true;
@@ -1619,10 +1638,11 @@ function prayAt(kind){
   const p=G.p,nm=ALTARS[kind].n,pi=p.piety||0;
   const ready1=pi>=3&&p.turn>=(p.godCd1||0),ready2=pi>=8&&p.turn>=(p.godCd2||0);
   if(ready2){p.godCd2=p.turn+300;
-    if(kind===0){let hit=0;for(const m of G.mons.slice()){if(m.ally||!monSeen(m))continue;hit++;damageMon(m,dice(4,6),p.org.id)}
+    if(kind===0){let hit=0;for(const m of G.mons.slice()){if(!foe(m)||!monSeen(m))continue;hit++;damageMon(m,dice(4,6),p.org.id)}
+      if(hit)reveal();
       announce(nm+" terminates "+hit+" contracts.","watch",true)}
     else if(kind===1){teleportPlayer(8);announce(nm+" moves you like a decimal point.","watch",true)}
-    else{let br=0;for(const m of G.mons)if(!m.ally&&monSeen(m)&&!fearless(m)&&!(m.afraid>0)){m.afraid=ri(8,14);br++}
+    else{let br=0;for(const m of G.mons)if(foe(m)&&monSeen(m)&&!fearless(m)&&!(m.afraid>0)){m.afraid=ri(8,14);br++}
       announce("The Chorus lands. "+br+" nerves give out.","watch",true)}
     return}
   if(ready1){p.godCd1=p.turn+150;
@@ -1652,7 +1672,7 @@ function openAltar(x,y){
     p.unb[orgPoolId()]=(p.unb[orgPoolId()]||0)+v;
     announce("The scale tips. "+v+" of promise, unbanked, returned to your name.","watch",true);done()}});
   if(kind===2)opts.push({label:A.a,desc:A.r,fn:()=>{
-    for(const m of G.mons)if(!m.ally&&!m.def.fl.boss&&!m.def.fl.heart&&!m.def.fl.audit){m.asleep=true;m.aware=false}
+    for(const m of G.mons)if(foe(m)&&!m.def.fl.boss&&!m.def.fl.heart&&!m.def.fl.audit){m.asleep=true;m.aware=false}
     G.bellDebt=1;stain(1,null);
     announce("Silence, wall to wall. Below you, something opens one eye.","watch",true);done()}});
   if(p.god===undefined||p.god===null){
@@ -1829,7 +1849,7 @@ function equipItem(p,it,silent){
   let slot=it.t==="wep"?"w":it.t==="bow"?"b":it.t==="arm"?"a":it.t==="shl"?"s":it.t==="crown"?"c":null;
   if(it.t==="ring")slot=!p.eq.r1?"r1":!p.eq.r2?"r2":"r1";
   if(!slot)return;p.eq[slot]=it;
-  if(!silent)msg("You ready the "+itemName(it)+".","mg-sys");
+  if(!silent)msg("You ready "+the(itemName(it))+".","mg-sys");
 }
 /* ---- pools ---- */
 const SIDE_SHARE=.25; // side classes get this much of every kill, on top of their own work
@@ -2041,6 +2061,8 @@ function spMax(){
   const m=smod(p.st[org.stat]);
   return Math.max(0,Math.floor((lvl-first+1)*(1.5+0.6*Math.max(0,m))+m))+bonus("spb");
 }
+/* what you wear can change how much SP you hold. Putting it on does not fill it. */
+function fitSP(){const p=G.p;p.msp=spMax();p.sp=Math.min(p.sp,p.msp)}
 function knownSpells(){
   const ks=G.p.org.book.filter(b=>charLvl()>=b[1]).map(b=>b[0]);
   const E=EVOS[G.p.race.id];
@@ -2087,7 +2109,7 @@ function monSeen(m){
   const p=G.p;
   const infra=p.race.infra+bonus("infra");
   if(G.vis[m.y]&&G.vis[m.y][m.x]){
-    if(m.def.fl.invis&&!p.race.ab.seeInv&&bonus("seeInv")<=0)return infra>0&&dist(p.x,p.y,m.x,m.y)<=infra?"infra":false;
+    if(m.def.fl.invis&&resFor("seeInv")<=0&&!(m.shown>=p.turn))return infra>0&&dist(p.x,p.y,m.x,m.y)<=infra?"infra":false;
     return"vis";
   }
   if(infra>0&&dist(p.x,p.y,m.x,m.y)<=8+infra&&losClear(p.x,p.y,m.x,m.y)&&!m.def.fl.undead)return"infra";
@@ -2153,6 +2175,7 @@ function genLevel(depth,first){
   G.vis=t.map(row=>row.map(()=>false));
   G.rooms=rooms;
   G.p.x=px;G.p.y=py;
+  G.carry=(G.mons||[]).filter(m=>m.ally&&m.timer===undefined);
   G.mons=[];G.items=[];G.threshold=null;G.wallHp={};
   G.hostedHere=false;G.tookDmgThisFloor=false;G.explored80=false;
   G.veinsTotal=veins;G.veinsDug=0;
@@ -2168,7 +2191,7 @@ function genLevel(depth,first){
   const si=stratumIdx(depth),S=stratum(depth);
   G.p.ct.strat[si]=1;
   if(depth*50>META.deep){META.deep=depth*50;saveMeta()}
-  G.cheatUsed=false;G.slammed=false;
+  G.cheatUsed=false;G.slammed=false;G.veinFight=false;
   if(Object.keys(G.p.ct.strat).length>=5)award("tourist");
   if(isBoss){
     spawnMon(MONS[MONS.length-1],cx(endR),cy(endR));
@@ -2292,7 +2315,8 @@ function genLevel(depth,first){
       }
     }
     if(depth%4===0||Math.random()<0.12){
-      const ks=freeSpot(startR);
+      let ks=null;
+      for(let i=0;i<80&&!ks;i++){const s=freeSpot(startR);if(s&&roomy(s.x,s.y))ks=s}
       if(ks){const km=spawnMon(makeKeeper(depth),ks.x,ks.y);
         km.stock=genStock(depth);km.hostile=G.robbed;
         if(!G.robbed)announce("The Company Store is open on this floor.","watch");}
@@ -2312,8 +2336,10 @@ function genLevel(depth,first){
       if(s)G.items.push({x:s.x,y:s.y,it:{t:"note",id:nid}})}
   }
   if(G.carry&&G.carry.length){
-    for(const cm of G.carry){
-      const cs=freeSpot(startR);
+    for(const cm of G.carry){ // they arrive beside you
+      let cs=null,cd=99;
+      for(let y=startR.y;y<startR.y+startR.h;y++)for(let x=startR.x;x<startR.x+startR.w;x++)
+        if(openTile(x,y)&&dist(x,y,px,py)<cd){cd=dist(x,y,px,py);cs={x,y}}
       if(cs){cm.x=cs.x;cm.y=cs.y;cm.wind=0;G.mons.push(cm)}
     }
     G.carry=[];
@@ -2347,7 +2373,7 @@ function genLevel(depth,first){
   checkEvolve();
   applyStratumPalette();
   fov();
-  if(bonus("exploreb")>0&&!isBoss){G.seen[cy(endR)][cx(endR)]=true;msg("True North marks the stair.","mg-sys")}
+  if(poolHasSkill("cartographer","True North")&&!isBoss&&depth<24){G.seen[cy(endR)][cx(endR)]=true;msg("True North marks the stair.","mg-sys")}
 }
 /* Condition designs adapted from the D&D 5.1 SRD, CC-BY-4.0, Wizards of the Coast. */
 const STUNNERS=["ogre","cap troll","bloom ogre","munitions ogre","flesh troll"];
@@ -2459,6 +2485,7 @@ function freeSpot(avoidRoom){
     if(avoidRoom&&x>=avoidRoom.x-2&&x<avoidRoom.x+avoidRoom.w+2&&y>=avoidRoom.y-2&&y<avoidRoom.y+avoidRoom.h+2)continue;
     if(G.mons.some(m=>m.x===x&&m.y===y))continue;
     if(G.items.some(m=>m.x===x&&m.y===y))continue;
+    if((x===G.p.x&&y===G.p.y)||inThreshold(x,y))continue;
     return{x,y};
   }
   return null;
@@ -2486,8 +2513,7 @@ function spawnNear(def,room){
 }
 /* ============ derived combat ============ */
 function drTotal(){
-  let dr=shardBonus("dr");
-  for(const sl of["a","s"]){const it=G.p.eq[sl];if(it&&it.x&&it.x.dr)dr+=it.x.dr}
+  let dr=bonus("dr"); // powers, and whatever you are wearing, in any slot
   if(G.p.status.rage>0)dr+=1;
   return dr;
 }
@@ -2557,6 +2583,39 @@ function passableFor(m,x,y){
   return t===T_FLOOR||t===T_ODOOR||t===T_DOWN||t===T_UP||t===T_RUBBLE||t===T_ALTAR;
 }
 function monAt(x,y){return G.mons.find(m=>m.x===x&&m.y===y)}
+/* a tile something could stand on right now */
+function openTile(x,y){return passableFor(null,x,y)&&!monAt(x,y)&&!(x===G.p.x&&y===G.p.y)}
+/* put something on the floor: here, or on the nearest open tile if here is rock */
+function dropAt(x,y,it){
+  const ok=(a,b)=>{const t=G.map[b]&&G.map[b][a];return t!==undefined&&t!==T_WALL&&t!==T_VEIN};
+  if(!ok(x,y)){let bd=99,bx=x,by=y;
+    for(let b=1;b<MH-1;b++)for(let a=1;a<MW-1;a++)if(ok(a,b)&&dist(x,y,a,b)<bd){bd=dist(x,y,a,b);bx=a;by=b}
+    x=bx;y=by}
+  G.items.push({x,y,it});
+}
+/* anything you may fight: not your servants, not a shopkeeper you have not robbed, not the Vein while it dreams */
+function foe(m){const f=m.def.fl;return !m.ally&&!(f.shop&&!m.hostile)&&!(f.heart&&!G.veinFight)}
+/* ---- hiding: a Stranger's veil, a Breaker's mist ---- */
+function hiding(){const st=G.p.status;return st.veil>0||st.ghost>0}
+/* what finds you anyway: the two at the bottom, WET ALEPH, and whatever always knows */
+function findsYou(m){const f=m.def.fl;return!!(f.boss||f.heart||f.track||f.uq==="aleph")}
+/* hiding is for getting away, or for one clean first blow. Striking ends it. */
+function reveal(){
+  if(G.over||!hiding())return;
+  const st=G.p.status,mist=st.ghost>0;
+  st.veil=0;st.ghost=0;
+  msg("You strike, and everything remembers you.","mg-sys");
+  if(mist)solidAgain();
+}
+/* matter again: never inside rock, never on top of something */
+function solidAgain(){
+  const p=G.p;
+  if(passableFor(null,p.x,p.y)&&!monAt(p.x,p.y))return;
+  let best=null,bd=99;
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)
+    if(G.map[y][x]===T_FLOOR&&dist(p.x,p.y,x,y)<bd&&!monAt(x,y)){bd=dist(p.x,p.y,x,y);best={x,y}}
+  if(best){p.x=best.x;p.y=best.y;fov()}
+}
 function doPlayerMove(dx,dy){
   if(!G||G.over)return;
   const p=G.p,nx=p.x+dx,ny=p.y+dy;
@@ -2568,6 +2627,7 @@ function doPlayerMove(dx,dy){
     if(m.def.fl.heart&&!G.veinFight){veinDoor(m);return}
     playerAttack(m);
     for(let i=extraSwings();i>0&&!G.over&&!m.phased&&!m.def.fl.visit&&G.mons.includes(m);i--)playerAttack(m);
+    reveal();
     G.lastMove=false;endTurn();return;
   }
   const t=G.map[ny][nx];
@@ -2605,17 +2665,16 @@ function tryDig(x,y){
   if(G.wallHp[key]===undefined)G.wallHp[key]=isVein?4:3;
   const blow=1+bonus("digfast");
   if(poolHasSkill("miner","Deep Foreman"))G.wallHp[key]=0;else G.wallHp[key]-=blow;
-  p.ct.dig++;
-  if(p.ct.dig===25)award("spelunk");
   tag("miner",Math.floor(3*stratumMult(G.depth)));
   if(G.wallHp[key]<=0){
+    if(++p.ct.dig===25)award("spelunk");
     G.map[y][x]=T_RUBBLE;
     if(mergeActive("Delver")){
       let hitn=0;
       for(const m2 of G.mons.slice()){
-        if(!m2.ally&&dist(x,y,m2.x,m2.y)<=1){const td=dice(2,6);damageMon(m2,td,"miner");hitn++}
+        if(foe(m2)&&dist(x,y,m2.x,m2.y)<=1){const td=dice(2,6);damageMon(m2,td,"miner");hitn++}
       }
-      if(hitn)msg("The tremor bites. "+hitn+" caught in the collapse.","mg-dmg");
+      if(hitn){msg("The tremor bites. "+hitn+" caught in the collapse.","mg-dmg");reveal()}
     }
     if(isVein){
       G.veinsDug=(G.veinsDug||0)+1;
@@ -2662,12 +2721,7 @@ function pickUp(){
   endTurn();
 }
 function extraSwings(){return G.p.org.id!=="warrior"?0:charLvl()>=24?2:charLvl()>=12?1:0}
-function weaponDamage(m){
-  const p=G.p,it=p.eq.w;
-  const w=it?WEAPONS[it.k]:{d:[1,2]};
-  let dmg=dice(w.d[0],w.d[1])+smod(p.st[0])+(it?(it.b||0):0)+bonus("dmg");
-  if(p.status.form>0)dmg+=3;
-  if(p.status.wellfed>0&&poolHasSkill("cook","Monster Chef"))dmg+=2;
+function markDamage(it,m,dmg){
   if(it&&it.suf!==undefined){const sf=SUFFIX[it.suf];
     if(sf.brand){let bd=dice(sf.brand[0],sf.brand[1]);
       if(sf.el){const e2=monElScale(m,bd,sf.el);bd=e2.d;
@@ -2675,28 +2729,41 @@ function weaponDamage(m){
       dmg+=bd}
     if(sf.venom&&!m.def.fl.undead)dmg+=dice(1,6);
     if(sf.slay&&m.def.fl[sf.slay])dmg*=2;
-    if(sf.stratb&&(it.si===undefined||it.si===stratumIdx(G.depth)))dmg+=2;
+    if(sf.stratb)dmg+=2;
   }
   if(it&&it.x){
     if(it.x.brand)dmg+=dice(it.x.brand[0],it.x.brand[1]);
     if(it.x.slay&&m.def.fl[it.x.slay])dmg*=2;
     if(it.x.stratb)dmg+=2;
   }
-  return Math.max(1,dmg);
+  return dmg;
+}
+function learnMark(it){
+  if(!it||it.suf===undefined||it.sufKnown)return;
+  it.sufKnown=true;
+  announce("The "+(it.t==="bow"?"bow":"weapon")+" was "+SUFFIX[it.suf].n+".","watch");
+}
+function weaponDamage(m){
+  const p=G.p,it=p.eq.w;
+  const w=it?WEAPONS[it.k]:{d:[1,2]};
+  let dmg=dice(w.d[0],w.d[1])+smod(p.st[0])+(it?(it.b||0):0)+bonus("dmg");
+  if(p.status.form>0)dmg+=3;
+  if(p.status.wellfed>0&&poolHasSkill("cook","Monster Chef"))dmg+=2;
+  return Math.max(1,markDamage(it,m,dmg));
 }
 function playerAttack(m){
   const p=G.p;
   if(m.def.fl.visit){msg("Your blow passes through tomorrow's problem.","mg-hit");return}
   if(m.phased){m.asleep=false;m.aware=true;
-    msg("Your blow passes through where the "+m.def.n+" almost is.","mg-hit");return}
+    msg("Your blow passes through where "+the(m.def.n)+" almost is.","mg-hit");return}
   const wasAsleep=m.asleep,sneak=(m.asleep||!m.aware);
   let ch=sneak?0.95:hitChance(meleeSkill(),m.def.ac);
   if(behv("annot")&&p.ct.inspected&&p.ct.inspected[m.def.n])ch=Math.min(0.95,ch+behv("annot")/100);
   m.asleep=false;m.aware=true;
-  if(Math.random()>ch){msg("You miss the "+m.def.n+".","mg-hit");return}
+  if(Math.random()>ch){msg("You miss "+the(m.def.n)+".","mg-hit");return}
   let dmg=weaponDamage(m);
   if(behv("freshBite")&&m.hp>=m.mhp)dmg+=behv("freshBite");
-  if(behv("packBite")){const adj=G.mons.filter(o=>!o.ally&&o!==m&&dist(p.x,p.y,o.x,o.y)<=1).length;dmg+=behv("packBite")*adj}
+  if(behv("packBite")){const adj=G.mons.filter(o=>foe(o)&&o!==m&&dist(p.x,p.y,o.x,o.y)<=1).length;dmg+=behv("packBite")*adj}
   if(behv("execCut")&&m.hp<m.mhp/3)dmg=Math.floor(dmg*(1+behv("execCut")/100));
   if(behv("regicide")&&(m.def.fl.uq||m.def.fl.named||m.def.fl.boss))dmg=Math.floor(dmg*(1+behv("regicide")/100));
   if(behv("lastStand")&&p.hp<p.mhp/3)dmg=Math.floor(dmg*(1+behv("lastStand")/100));
@@ -2708,23 +2775,24 @@ function playerAttack(m){
     if(behv("critShield"))p.status.shield=Math.max(p.status.shield,behv("critShield"))}
   if(p.status.brand>0){dmg*=3;notes.push("branded")}
   G._slept=wasAsleep;
+  learnMark(p.eq.w);
   dmg=oreDmg(m,dmg,p.eq.w?WEAPONS[p.eq.w.k]:null);
-  const dead=damageMon(m,dmg,p.org.id);
-  if(!dead)msg("You hit the "+m.def.n+" ("+dmg+(notes.length?", "+notes.join(", "):"")+"). "+Math.max(0,Math.ceil(m.hp))+"/"+m.mhp+" left.","mg-hit");
+  let dead=damageMon(m,dmg,p.org.id);
+  if(!dead)msg("You hit "+the(m.def.n)+" ("+dmg+(notes.length?", "+notes.join(", "):"")+"). "+Math.max(0,Math.ceil(m.hp))+"/"+m.mhp+" left.","mg-hit");
   const vp=behv("vamp");
   if(vp)p.hp=Math.min(p.mhp,p.hp+Math.max(1,Math.floor(dmg*vp/100)));
   if(!dead&&behv("procBurn")&&ri(1,100)<=behv("procBurn")){
-    const ex=dice(2,6);msg("It smolders ("+ex+").","mg-dmg");damageMon(m,ex,p.org.id);
+    const e2=monElScale(m,dice(2,6),"fire");msg("It smolders ("+e2.d+e2.t+").","mg-dmg");if(e2.d>0)dead=damageMon(m,e2.d,p.org.id);
   }
   if(behv("procShock")&&ri(1,100)<=behv("procShock")){
-    const o=G.mons.find(x=>x!==m&&!x.ally&&monSeen(x)&&dist(p.x,p.y,x.x,x.y)<=6);
-    if(o){const ex=dice(1,6);msg("Lightning leaps to the "+o.def.n+" ("+ex+").","mg-mag");damageMon(o,ex,p.org.id)}
+    const o=G.mons.find(x=>x!==m&&foe(x)&&monSeen(x)&&dist(p.x,p.y,x.x,x.y)<=6);
+    if(o){const e2=monElScale(o,dice(1,6),"shock");msg("Lightning leaps to "+the(o.def.n)+" ("+e2.d+e2.t+").","mg-mag");if(e2.d>0)damageMon(o,e2.d,p.org.id)}
   }
   if(!dead&&behv("procPois")&&ri(1,100)<=behv("procPois")){m.pois=(m.pois||0)+ri(3,5);msg("Venom takes hold.","mg-dmg")}
   if(!dead&&behv("procNul")&&ri(1,100)<=behv("procNul")){m.nul=Math.max(m.nul||0,ri(4,8));msg("Its tricks go quiet.","mg-mag")}
   if(!dead&&behv("procSleep")&&ri(1,100)<=behv("procSleep")&&!m.def.fl.uq&&!m.def.fl.named&&!m.def.fl.boss){
     m.asleep=true;m.aware=false;msg("It nods off mid-fight.","mg-mag")}
-  if(behv("cleave")){for(const o of G.mons.slice())if(!o.ally&&o!==m&&dist(p.x,p.y,o.x,o.y)<=1)damageMon(o,behv("cleave"),p.org.id)}
+  if(behv("cleave")){for(const o of G.mons.slice())if(foe(o)&&o!==m&&dist(p.x,p.y,o.x,o.y)<=1)damageMon(o,behv("cleave"),p.org.id)}
 }
 /* Veyn is mostly ore by now: a pick is the right tool, edges and arrows are the wrong ones */
 function oreDmg(m,dmg,w){
@@ -2751,7 +2819,7 @@ function damageMon(m,dmg,poolId){
   }
   if(m.hp>0&&m.hp<m.mhp*.25&&!(m.afraid>0)&&!fearless(m)&&Math.random()<.4){
     m.afraid=ri(8,14);
-    if(monSeen(m))msg("The "+m.def.n+" breaks.","mg-sys");
+    if(monSeen(m))msg(The(m.def.n)+" breaks.","mg-sys");
   }
   if(m.hp<=0){
     for(const o of G.mons)if(o!==m&&o.def.n===m.def.n&&!fearless(o)&&!(o.afraid>0)&&dist(o.x,o.y,m.x,m.y)<=7&&Math.random()<.5)o.afraid=ri(5,10);
@@ -2765,13 +2833,24 @@ function damageMon(m,dmg,poolId){
   }
   return false;
 }
+/* how used to one of these the Watcher is: every new stratum halves the count */
+function killK(d){
+  const p=G.p,ks=p.killStr||{},k=p.killCt[d.n]||0;
+  return k>0&&stratumIdx(G.depth)>(ks[d.n]===undefined?-1:ks[d.n])?Math.floor(k/2):k;
+}
+function killMult(k){return Math.max(0.20,Math.pow(behv("novG")?0.90:0.85,k))}
+function killWorth(d){
+  const k=killK(d);
+  const xp=Math.max(1,Math.floor(d.xp*stratumMult(G.depth)*killMult(k)*(k===0?(2+behv("firstx")):1)));
+  return behv("xpb")?Math.floor(xp*(1+behv("xpb")/100)):xp;
+}
 function killMon(m,poolId){
   const p=G.p,def=m.def;
   const i=G.mons.indexOf(m);if(i>=0)G.mons.splice(i,1);
   if(m.ally){msg("Your servant unravels.","mg-sys");return}
   if(def.gm==="split"&&!def.noSplit){
     for(let i=0;i<2;i++){
-      const s=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].find(s=>passableFor(null,s[0],s[1])&&!monAt(s[0],s[1]));
+      const s=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].find(s=>openTile(s[0],s[1]));
       if(s){const half=Object.assign({},def,{n:"SHARD OF "+def.n,hpx:(def.hpx||1)*0.45,noSplit:1,fl:Object.assign({},def.fl,{named:0})});
         spawnMon(half,s[0],s[1]);}
     }
@@ -2795,19 +2874,13 @@ function killMon(m,poolId){
       if(!G.stained1){G.stained1=1;stain(1,"The first one is the hardest to explain.")}
     }
   }
-  const w=p.eq.w;
-  if(w&&w.suf!==undefined&&!w.sufKnown){w.sufKnown=true;
-    announce("The weapon was "+SUFFIX[w.suf].n+".","watch")}
-  let k=p.killCt[def.n]||0;
+  let k=p.killCt[def.n]||0,xp=killWorth(def);
   p.killStr=p.killStr||{};
   const cs9=stratumIdx(G.depth);
   if(cs9>((p.killStr[def.n]===undefined)?-1:p.killStr[def.n])){
     if(k>0){k=Math.floor(k/2);p.killCt[def.n]=k}
     p.killStr[def.n]=cs9;
   }
-  const decay=behv("novG")?0.90:0.85;
-  let xp=Math.max(1,Math.floor(def.xp*stratumMult(G.depth)*Math.max(0.20,Math.pow(decay,k))*(k===0?(2+behv("firstx")):1)));
-  if(behv("xpb"))xp=Math.floor(xp*(1+behv("xpb")/100));
   if(G._slept&&behv("sleepPay"))xp=Math.floor(xp*(1+behv("sleepPay")/100));
   G._slept=false;
   if(behv("killHaste"))p.status.haste=Math.max(p.status.haste,behv("killHaste"));
@@ -2822,11 +2895,11 @@ function killMon(m,poolId){
     if(G.crew.alive.length)announce(def.n+" is crossed off. "+G.crew.alive.length+" remain.","watch",true);
     else{G.crew.done=true;
       const ba=tryArtifact(Math.min(24,G.depth+3));
-      if(ba)G.items.push({x:p.x,y:p.y,it:ba});
+      if(ba)dropAt(p.x,p.y,ba);
       const bg9=godGold(400);p.gold+=bg9;
       announce("The crew is finished. A bounty arrives, notarized. +"+bg9+" gold.","watch",true);}}
   if(p.god===2){p.godK=(p.godK||0)+1;if(p.godK>=5){p.godK-=5;p.piety=(p.piety||0)+1}}
-  if(m.grudge){G.items.push({x:m.x,y:m.y,it:genRelic(Math.min(24,G.depth+3))});
+  if(m.grudge){dropAt(m.x,m.y,genRelic(Math.min(24,G.depth+3)));
     p.gold+=godGold(150);
     announce("The grudge settles. Its effects are yours, plus interest.","watch",true);}
   p.killCt[def.n]=k+1;
@@ -2834,13 +2907,13 @@ function killMon(m,poolId){
   tag(poolId||p.org.id,xp);shareKill(xp);
   p.kills++;G.ktt=(G.ktt||0)+1;G.killsFloor=(G.killsFloor||0)+1;
   if(G.ktt>=3)award("overkill");
-  msg("The "+def.n+" dies. +"+xp+" unbanked"+(k===0?" (first)":"")+".","mg-good");
+  msg(The(def.n)+" dies. +"+xp+" unbanked"+(k===0?" (first)":"")+".","mg-good");
   if(TONE>0&&Math.random()<TONE*0.02)msg(pick(QUIPS.kill),"mg-watch");
-  if(m.loot)G.items.push({x:m.x,y:m.y,it:{t:"gold",v:m.loot}});
+  if(m.loot)dropAt(m.x,m.y,{t:"gold",v:m.loot});
   if(def.fl.shop)stain(2,"Somewhere above, a franchise agreement catches fire.");
   if(def.fl.shop){
-    for(const it of(m.stock||[]))G.items.push({x:m.x+ri(-1,1),y:m.y+ri(-1,1),it});
-    G.items.push({x:m.x,y:m.y,it:{t:"gold",v:ri(200,500)}});
+    for(const it of(m.stock||[]))dropAt(m.x+ri(-1,1),m.y+ri(-1,1),it);
+    dropAt(m.x,m.y,{t:"gold",v:ri(200,500)});
     announce("The till spills. The Company notices.","watch",true);
   }
   if(def.fl.uq&&!def.fl.boss){
@@ -2848,15 +2921,15 @@ function killMon(m,poolId){
     announce(def.n+" is unmade. The dark files the paperwork.","watch",true);
   }
   if((def.fl.uq||def.fl.named)&&!def.fl.boss&&!def.fl.shop){
-    G.items.push({x:m.x,y:m.y,it:genRelic(G.depth+2)});
+    dropAt(m.x,m.y,genRelic(G.depth+2));
     dropCrate(2);
   }
-  if(Math.random()<.35)G.items.push({x:m.x,y:m.y,it:{t:"gold",v:ri(2,10)*G.depth}});
-  else if(Math.random()<.3)G.items.push({x:m.x,y:m.y,it:{t:"part",of:def.n,g:def.g,uq:(def.fl.uq||def.fl.named)?1:0}});
+  if(Math.random()<.35)dropAt(m.x,m.y,{t:"gold",v:ri(2,10)*G.depth});
+  else if(Math.random()<.3)dropAt(m.x,m.y,{t:"part",of:def.n,g:def.g,uq:(def.fl.uq||def.fl.named)?1:0});
   else if(!def.fl.audit&&Math.random()<.22+bonus("luck")/200){
     const r2=Math.random();
     const art=r2<.05?tryArtifact(G.depth):r2<.14?genRelic(G.depth):null;
-    G.items.push({x:m.x,y:m.y,it:art||randItem(G.depth)});
+    dropAt(m.x,m.y,art||randItem(G.depth));
   }
   if(def.fl.boss){
     G.balrogDead=true;
@@ -2895,6 +2968,7 @@ function endTurn(){
   const p=G.p;
   p.turn++;
   const st=p.status;
+  fitSP();
   if(st.pois>0){st.pois--;p.hp-=1;
     if(p.hp<=0){die("poison");return}
     checkTrigger();checkSecondTrigger();
@@ -2915,20 +2989,16 @@ function endTurn(){
       }}}
   if(st.ghost>0){st.ghost--;
     if(st.ghost===0){
-      const t=G.map[p.y][p.x];
-      if(t===T_WALL||t===T_VEIN||t===T_DOOR){
-        let best=null,bd=99;
-        for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)
-          if(G.map[y][x]===T_FLOOR&&dist(p.x,p.y,x,y)<bd){bd=dist(p.x,p.y,x,y);best={x,y}}
-        if(best){p.x=best.x;p.y=best.y}
-      }
+      solidAgain();
       msg("You are matter again. The walls object retroactively.","mg-sys");
     }}
-  const regenRate=(p.race.ab.regen||bonus("regen")>0)?4:(p.race.noRegen?16:8);
+  const rg=(p.race.ab.regen?1:0)+bonus("regen");
+  const regenRate=rg>1?3:rg>0?4:(p.race.noRegen?16:8);
   const rr=st.wellfed>0?Math.max(2,regenRate-2-(behv("fedRegen")?1:0)):regenRate;
   if(p.turn%rr===0&&p.hp<p.mhp)p.hp++;
   if(p.turn%6===0&&p.sp<p.msp)p.sp++;
-  if(p.shards)for(const s9 of p.shards)if(s9.cd>0)s9.cd--;
+  if(p.shards){const h9=hiding(); // a hiding power starts to cool once you are seen again
+    for(const s9 of p.shards)if(s9.cd>0&&!(h9&&(s9.eff==="veil"||s9.eff==="ghost")))s9.cd--}
   if(behv("goldMag")){
     for(let i=G.items.length-1;i>=0;i--){
       const gi=G.items[i];
@@ -2978,12 +3048,10 @@ function endTurn(){
   if(G._waited){G.waitStreak=(G.waitStreak||0)+1;G._waited=false;
     if(G.waitStreak===100&&!META.pat){
       META.pat=1;saveMeta();award("patience");
-      if(p.inv.length<22){
-        p.inv.push({t:"shl",k:"small_shield",b:2,relic:1,art:"PATIENCE",
-          x:{save:2,infra:2,dr:1},beh:[],modNames:["Lantern-Hearted"],
-          lore:"For one hundred turns you did nothing, perfectly. The dark blinked first."});
-        msg("Something is set gently at your feet.","mg-shard");
-      }
+      dropAt(p.x,p.y,{t:"shl",k:"small_shield",b:2,relic:1,art:"PATIENCE",
+        x:{save:2,infra:2,dr:1},beh:[],modNames:["Lantern-Hearted"],
+        lore:"For one hundred turns you did nothing, perfectly. The dark blinked first."});
+      msg("Something is set gently at your feet.","mg-shard");
     }
   }else G.waitStreak=0;
   G.ktt=0;
@@ -3013,8 +3081,10 @@ function monsterPhase(frac){
 function inThreshold(x,y){return G.threshold&&G.threshold.tiles.has(x+","+y)}
 function monsterAct(m){
   const p=G.p,fl=m.def.fl;
+  const barred=(x,y)=>inThreshold(x,y)&&!fl.boss&&(!fl.uq||mergeActive("Gatewarden"));
   if(m.ttl>0){m.ttl--;if(m.ttl===0){const i=G.mons.indexOf(m);if(i>=0)G.mons.splice(i,1);
-    msg(m.ally?"Your servant's lease expires.":(m.def.fl.visit?"It has seen enough, for now.":"The "+m.def.n+" winds down and stops."),"mg-sys");return}}
+    msg(m.ally?"Your servant's lease expires.":(m.def.fl.visit?"It has seen enough, for now.":The(m.def.n)+" winds down and stops."),"mg-sys");return}}
+  if(fl.regen&&m.hp<m.mhp&&!(m.nul>0)&&!(m.pois>0))m.hp=Math.min(m.mhp,m.hp+(G.depth>=16?2:1)); // venom and silence stop it
   if(m.nul>0)m.nul--;
   if(m.hst>0)m.hst--;
   if(m.slw>0)m.slw--;
@@ -3032,6 +3102,7 @@ function monsterAct(m){
       if(passableFor(m,m.x+sx9,m.y+sy9)&&!monAt(m.x+sx9,m.y+sy9)){m.x+=sx9;m.y+=sy9}}
     return;
   }
+  if(fl.heart&&!G.veinFight)return; // it is busy dreaming you
   if(m.timer!==undefined&&--m.timer<=0){
     const ix=G.mons.indexOf(m);if(ix>=0)G.mons.splice(ix,1);
     msg(m.def.n+" runs out of you.","mg-sys");return;
@@ -3046,12 +3117,11 @@ function monsterAct(m){
     const stealth=(p.race.ab.stealth||0)+(p.org.stealth||0)+bonus("stealth");
     if(dist(m.x,m.y,p.x,p.y)<=6&&losClear(m.x,m.y,p.x,p.y)&&Math.random()>clamp(stealth*0.12,0,.85)){
       m.asleep=false;m.aware=true;
-      if(monSeen(m))msg("The "+m.def.n+" wakes.","mg-sys");
+      if(monSeen(m))msg(The(m.def.n)+" wakes.","mg-sys");
     }
     return;
   }
-  const hidden=p.status.veil>0||p.status.ghost>0;
-  if(hidden&&!fl.boss&&!fl.track){m.aware=false}
+  if(hiding()&&!findsYou(m)){m.aware=false}
   else if(!m.aware&&dist(m.x,m.y,p.x,p.y)<=8&&losClear(m.x,m.y,p.x,p.y))m.aware=true;
   if(fl.uq==="aleph"||fl.track)m.aware=true;
   /* target: player or nearest ally */
@@ -3062,27 +3132,27 @@ function monsterAct(m){
     for(const a of G.mons)if(a!==m&&!a.ally&&FACTIONS[a.def.n]===rf&&dist(m.x,m.y,a.x,a.y)<=6&&dist(m.x,m.y,a.x,a.y)<dist(m.x,m.y,tx,ty)){tx=a.x;ty=a.y;targetAlly=a}}
   const d=dist(m.x,m.y,tx,ty);
   if(fl.brk){m.brkT=(m.brkT||0)+1;const wasP=m.phased;m.phased=(m.brkT%6)<3;
-    if(m.phased&&!wasP&&monSeen(m))msg("The "+m.def.n+" thins into the half-light.","mg-mag");
-    if(!m.phased&&wasP&&monSeen(m))msg("The "+m.def.n+" is abruptly a fact again.","mg-dmg");}
+    if(m.phased&&!wasP&&monSeen(m))msg(The(m.def.n)+" thins into the half-light.","mg-mag");
+    if(!m.phased&&wasP&&monSeen(m))msg(The(m.def.n)+" is abruptly a fact again.","mg-dmg");}
   if(m.afraid>0){
     m.afraid--;
     if(m.hp>m.mhp*.5||m.afraid<=0){m.afraid=0;
-      if(monSeen(m))msg("The "+m.def.n+" finds its nerve.","mg-sys")}
+      if(monSeen(m))msg(The(m.def.n)+" finds its nerve.","mg-sys")}
     else{
       const fx2=Math.sign(m.x-tx),fy2=Math.sign(m.y-ty);
       const opts=[[fx2,fy2],[fx2,0],[0,fy2]].filter(o=>o[0]||o[1]);
       let fled=false;
       for(const o of opts){const nx=m.x+o[0],ny=m.y+o[1];
-        if(passableFor(m,nx,ny)&&!monAt(nx,ny)&&!(nx===p.x&&ny===p.y)){m.x=nx;m.y=ny;fled=true;break}}
+        if(passableFor(m,nx,ny)&&!monAt(nx,ny)&&!barred(nx,ny)&&!(nx===p.x&&ny===p.y)){m.x=nx;m.y=ny;fled=true;break}}
       if(fled)return;
     }
   }
   if(BREEDERS.includes(m.def.n)&&!m.asleep&&!(m.afraid>0)&&G.mons.length<80&&Math.random()<.09){
     const same=G.mons.filter(x=>x.def.n===m.def.n).length;
     if(same<12){
-      const sp2=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].filter(s=>passableFor(null,s[0],s[1])&&!monAt(s[0],s[1])&&!(s[0]===p.x&&s[1]===p.y));
+      const sp2=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].filter(s=>openTile(s[0],s[1])&&!inThreshold(s[0],s[1]));
       if(sp2.length){const b2=pick(sp2);const nm=spawnMon(m.def,b2[0],b2[1]);nm.asleep=false;nm.aware=m.aware;
-        if(monSeen(m))msg("The "+m.def.n+" divides.","mg-mag");return}
+        if(monSeen(m))msg(The(m.def.n)+" divides.","mg-mag");return}
     }
   }
   /* unique gimmicks */
@@ -3112,33 +3182,35 @@ function monsterAct(m){
     }
   }
   if(fl.uq==="first"&&!m.summoned&&m.hp<m.mhp/2){m.summoned=true;
-    for(let i=0;i<2;i++){const s=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].find(s=>passableFor(null,s[0],s[1])&&!monAt(s[0],s[1]));
+    for(let i=0;i<2;i++){const s=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].find(s=>openTile(s[0],s[1]));
       if(s)spawnMon(MONS.find(x=>x.n==="balrog spawn"),s[0],s[1])}
     msg("THE FIRST TRIGGER calls, and its old wounds answer.","mg-dmg")}
   if(!m.aware){
+    const by=G.mons.find(a=>a.ally&&dist(m.x,m.y,a.x,a.y)<=1);
+    if(by&&!m.phased){monHitAlly(m,by);return} // it has lost you, not the servant in front of it
     if(Math.random()<.5){const dx=ri(-1,1),dy=ri(-1,1);
-      if(!inThreshold(m.x+dx,m.y+dy)&&passableFor(m,m.x+dx,m.y+dy)&&!monAt(m.x+dx,m.y+dy)&&!(m.x+dx===p.x&&m.y+dy===p.y)){m.x+=dx;m.y+=dy}}
+      if(!barred(m.x+dx,m.y+dy)&&passableFor(m,m.x+dx,m.y+dy)&&!monAt(m.x+dx,m.y+dy)&&!(m.x+dx===p.x&&m.y+dy===p.y)){m.x+=dx;m.y+=dy}}
     return;
   }
   /* specials */
   if(m.nul<=0&&!m.phased){
     if(fl.summon&&Math.random()<(fl.uq==="choir"?.3:.15)&&G.mons.length<80){
-      const s=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].filter(s=>passableFor(null,s[0],s[1])&&!monAt(s[0],s[1]));
+      const s=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].filter(s=>openTile(s[0],s[1])&&!inThreshold(s[0],s[1]));
       if(s.length){const lesser=pickMon(Math.max(1,G.depth-2));const sp=pick(s);
         spawnMon(lesser,sp[0],sp[1]);
-        if(monSeen(m))msg("The "+m.def.n+" calls something up.","mg-mag");return}
+        if(monSeen(m))msg(The(m.def.n)+" calls something up.","mg-mag");return}
     }
     if(fl.blink&&d>=3&&d<=9&&Math.random()<.3){
       const bs=[];
       for(let ay=-1;ay<=1;ay++)for(let ax=-1;ax<=1;ax++){
         const nx=tx+ax,ny=ty+ay;
-        if((ax||ay)&&passableFor(null,nx,ny)&&!monAt(nx,ny)&&!(nx===p.x&&ny===p.y))bs.push([nx,ny]);
+        if((ax||ay)&&openTile(nx,ny)&&!barred(nx,ny))bs.push([nx,ny]);
       }
       if(bs.length){const b=pick(bs);m.x=b[0];m.y=b[1];
-        if(monSeen(m))msg("The "+m.def.n+" is suddenly beside you.","mg-mag");return}
+        if(monSeen(m))msg(The(m.def.n)+" is suddenly beside you.","mg-mag");return}
     }
     if(fl.burst&&d>=3&&!(m.hst>0)&&Math.random()<.25){m.hst=6;
-      if(monSeen(m))msg("The "+m.def.n+" finds another gear.","mg-mag");return}
+      if(monSeen(m))msg(The(m.def.n)+" finds another gear.","mg-mag");return}
     if(fl.shaker&&!targetAlly&&d>=2&&d<=5&&losClear(m.x,m.y,p.x,p.y)){
       m.shk=(m.shk||0)+1;
       if(m.shk>=4){m.shk=0;
@@ -3146,47 +3218,47 @@ function monsterAct(m){
         else{const kx=Math.sign(p.x-m.x),ky=Math.sign(p.y-m.y);let moved=0;
           for(let s=0;s<3;s++){const nx=p.x+kx,ny=p.y+ky;
             if(passableFor(null,nx,ny)&&!monAt(nx,ny)){p.x=nx;p.y=ny;moved++}else break}
-          if(moved){msg("The "+m.def.n+" slams pressure through the floor. You are thrown.","mg-dmg");
+          if(moved){msg(The(m.def.n)+" slams pressure through the floor. You are thrown.","mg-dmg");
             p.status.prone=2;
             hurt(dice(1,4)+moved,m);if(G.over)return;fov();return}
         }
       }
     }
     if(fl.tinker&&(m.built||0)<2&&d>=2&&d<=7&&losClear(m.x,m.y,p.x,p.y)&&Math.random()<.2){
-      const s2=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].find(s=>passableFor(null,s[0],s[1])&&!monAt(s[0],s[1]));
+      const s2=[[m.x+1,m.y],[m.x-1,m.y],[m.x,m.y+1],[m.x,m.y-1]].find(s=>openTile(s[0],s[1])&&!inThreshold(s[0],s[1]));
       const tdef=MONS.find(x=>x.n==="turret crab");
       if(s2&&tdef){m.built=(m.built||0)+1;
         const fdef=G.depth<14?Object.assign({},tdef,{dmg:[1,6],sk:9}):tdef;
         const t=spawnMon(fdef,s2[0],s2[1]);
         if(G.depth<14){t.hp=Math.ceil(t.hp*.6);t.mhp=Math.ceil(t.mhp*.6)}
         t.ttl=25;t.aware=true;
-        if(monSeen(m))msg("The "+m.def.n+" assembles something that hates you.","mg-mag");return}
+        if(monSeen(m))msg(The(m.def.n)+" assembles something that hates you.","mg-mag");return}
     }
     if(!targetAlly&&fl.caster&&losClear(m.x,m.y,p.x,p.y)&&d>=2&&d<=7&&Math.random()<.35){
       const dmg=Math.max(1,Math.round(dice(2,4+stratumIdx(G.depth))*G.diff.mdm*deepMul()));
-      msg("The "+m.def.n+" hurls a bolt ("+dmg+").","mg-mag");
+      msg(The(m.def.n)+" hurls a bolt ("+dmg+").","mg-mag");
       hurt(dmg,m);return;
     }
     if(!targetAlly&&fl.shoot&&losClear(m.x,m.y,p.x,p.y)&&d>=2&&d<=7&&Math.random()<.4){
       if(Math.random()<hitChance(m.def.sk*2,playerAC())){
         const dmg=Math.max(1,Math.round(dice(m.def.dmg[0],m.def.dmg[1])*G.diff.mdm*deepMul()));
-        msg("The "+m.def.n+" fires ("+dmg+").","mg-dmg");hurt(dmg,m);
-      }else msg("The "+m.def.n+" fires and misses.","mg-hit");
+        msg(The(m.def.n)+" fires ("+dmg+").","mg-dmg");hurt(dmg,m);
+      }else msg(The(m.def.n)+" fires and misses.","mg-hit");
       return;
     }
     if(!targetAlly&&fl.breath&&losClear(m.x,m.y,p.x,p.y)&&d<=5&&(m.wind||Math.random()<.25)){
-      if(!m.wind){m.wind=1;msg("The "+m.def.n+" inhales.","mg-dmg");return}
+      if(!m.wind){m.wind=1;msg(The(m.def.n)+" inhales.","mg-dmg");return}
       m.wind=0;
       let dmg=Math.round((dice(fl.breath,6)+2)*G.diff.mdm*deepMul());
       if(saveThrow())dmg=Math.ceil(dmg/2);
       if(fl.brEl){const e=elDmg(dmg,fl.brEl);dmg=e.d;
-        msg("The "+m.def.n+" breathes "+fl.brEl+" ("+dmg+e.t+").","mg-dmg");}
-      else msg("The "+m.def.n+" breathes ("+dmg+").","mg-dmg");
+        msg(The(m.def.n)+" breathes "+fl.brEl+" ("+dmg+e.t+").","mg-dmg");}
+      else msg(The(m.def.n)+" breathes ("+dmg+").","mg-dmg");
       hurt(dmg,m);return;
     }
     if(fl.caster&&m.hp<m.mhp*.3&&Math.random()<.3){
       const s=freeSpot(null);if(s){m.x=s.x;m.y=s.y;
-        if(monSeen(m)===false)msg("The "+m.def.n+" blinks away.","mg-mag");return}
+        if(monSeen(m)===false)msg(The(m.def.n)+" blinks away.","mg-mag");return}
     }
   }
   if(d<=1){
@@ -3201,10 +3273,10 @@ function monsterAct(m){
     const nx=m.x+ax,ny=m.y+ay;
     if(nx===p.x&&ny===p.y)continue;
     if(monAt(nx,ny))continue;
-    if(inThreshold(nx,ny)&&!fl.boss&&(!fl.uq||mergeActive("Gatewarden"))){
+    if(barred(nx,ny)){
       p.ct.thresholdBlocks++;
       if(p.ct.thresholdBlocks===12)award("rentfree");
-      if(Math.random()<.15&&monSeen(m))msg("The "+m.def.n+" balks at the Threshold.","mg-watch");
+      if(Math.random()<.15&&monSeen(m))msg(The(m.def.n)+" balks at the Threshold.","mg-watch");
       continue;
     }
     if(G.map[ny]&&G.map[ny][nx]===T_DOOR&&!fl.phase){G.map[ny][nx]=T_ODOOR;
@@ -3214,17 +3286,22 @@ function monsterAct(m){
 }
 function monHitPlayer(m){
   const p=G.p,fl=m.def.fl;
+  if(fl.invis){
+    if(!m.shown&&!monSeen(m))msg("For a moment you can see where it is standing.","mg-sys");
+    m.shown=p.turn+1}
   let ch=hitChance(m.def.sk*2,playerAC());
   if(fl.acTouch)ch=Math.max(ch,.7);
   if(p.status.prone>0)ch=Math.min(.95,ch+.15);
   if(fl.uq==="aleph")ch=Math.max(ch,.85);
-  if(Math.random()>ch){msg("The "+m.def.n+" misses you.","mg-hit");return}
+  if(Math.random()>ch){msg(The(m.def.n)+" misses you.","mg-hit");return}
   let dmg=Math.max(1,Math.round(dice(m.def.dmg[0],m.def.dmg[1])*G.diff.mdm*deepMul()));
   let etag="";
   if(fl.el){const e=elDmg(dmg,fl.el);dmg=e.d;etag=e.t}
-  msg("The "+m.def.n+" hits you ("+dmg+etag+").","mg-dmg");
+  msg(The(m.def.n)+" hits you ("+dmg+etag+").","mg-dmg");
   if(behv("riposte")&&ri(1,100)<=behv("riposte")&&dist(p.x,p.y,m.x,m.y)<=1){
     const rx=dice(1,6);msg("You answer in kind ("+rx+").","mg-hit");damageMon(m,rx,G.p.org.id);
+    if(G.over)return;
+    if(!G.mons.includes(m)){hurt(dmg,m);return} // the blow lands. Whatever came with it does not
   }
   if(fl.pois&&!p.race.ab.rPois&&bonus("rPois")<=0&&Math.random()<.5){p.status.pois+=ri(3,6);msg("You are poisoned.","mg-dmg")}
   if(fl.blind&&!p.race.ab.noBlind&&bonus("noBlind")<=0&&Math.random()<.4){p.status.blind=ri(3,6);msg("Your eyes fail.","mg-dmg")}
@@ -3238,7 +3315,7 @@ function monHitPlayer(m){
     msg("The blow rings you like a bell.","mg-dmg")}
   if(GRABBERS.includes(m.def.n)&&resFor("freeAct")<=0&&!(p.status.held>0)&&Math.random()<.35){
     p.status.held=ri(2,4);
-    msg("The "+m.def.n+" coils around you. You are held.","mg-dmg")}
+    msg(The(m.def.n)+" coils around you. You are held.","mg-dmg")}
   if(KNOCKERS.includes(m.def.n)&&resFor("freeAct")<=0&&!(p.status.prone>0)&&Math.random()<.25){
     p.status.prone=2;
     msg("The blow takes your legs. You are down.","mg-dmg")}
@@ -3250,18 +3327,18 @@ function monHitPlayer(m){
   if(fl.drainH){m.hp=Math.min(m.mhp,m.hp+Math.ceil(dmg/2))}
   if(fl.thief){
     if(p.gold>0){const take=Math.min(p.gold,ri(10,60));p.gold-=take;m.loot=(m.loot||0)+take;
-      msg("The "+m.def.n+" lifts "+take+" gold and slips away.","mg-dmg")}
+      msg(The(m.def.n)+" lifts "+take+" gold and slips away.","mg-dmg")}
     else if(p.inv.length){const it=p.inv[ri(0,p.inv.length-1)];
-      if(it!==p.eq.w&&it!==p.eq.a&&it!==p.eq.b&&it!==p.eq.s){
+      if(!slotOf(it)){
         p.inv.splice(p.inv.indexOf(it),1);
-        msg("The "+m.def.n+" steals "+aName(it)+".","mg-dmg")}}
+        msg(The(m.def.n)+" steals "+aName(it)+".","mg-dmg")}}
     const s=freeSpot(null);if(s){m.x=s.x;m.y=s.y}
   }
   if(fl.drainC&&Math.random()<.5){
     const dv=p.inv.find(i=>i.t==="dev"&&(i.ch||0)>0);
     if(dv){const take=Math.min(dv.ch,ri(1,2));dv.ch-=take;
       m.hp=Math.min(m.mhp,m.hp+4);m.hst=Math.max(m.hst||0,3);
-      msg("The "+m.def.n+" drinks "+take+" charge"+(take>1?"s":"")+" from your "+DEVICES[dv.k].n+".","mg-dmg")}}
+      msg(The(m.def.n)+" drinks "+take+" charge"+(take>1?"s":"")+" from your "+DEVICES[dv.k].n+".","mg-dmg")}}
   if(fl.disen&&resFor("rDisen")<=0&&Math.random()<.4){
     const sl=["w","a","s","b"].filter(s2=>p.eq[s2]&&(p.eq[s2].b||0)>0);
     if(sl.length){const it2=p.eq[pick(sl)];it2.b--;
@@ -3272,15 +3349,37 @@ function monHitPlayer(m){
         announce("The blow teaches you: it was "+SUFFIX[a3.suf].n+".","watch");break}}}
   hurt(dmg,m);
 }
+/* the next step of the shortest way from m to x,y */
+function stepTo(m,x,y){
+  const q=[[x,y]],seen={};seen[x+","+y]=1;
+  for(let i=0;i<q.length&&i<900;i++){
+    const[a,b]=q[i];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const c=a+dx,d=b+dy,k=c+","+d;
+      if(c===m.x&&d===m.y)return[a,b];
+      if(seen[k]||!passableFor(m,c,d))continue;
+      seen[k]=1;q.push([c,d]);
+    }
+  }
+  return null;
+}
 function allyAct(m){
   let best=null,bd=99;
-  for(const e of G.mons)if(!e.ally&&dist(m.x,m.y,e.x,e.y)<bd){bd=dist(m.x,m.y,e.x,e.y);best=e}
-  if(!best)return;
+  for(const e of G.mons){
+    if(!foe(e)||e.def.fl.visit)continue;
+    const d=dist(m.x,m.y,e.x,e.y);
+    if(d<bd&&d<=8&&losClear(m.x,m.y,e.x,e.y)){bd=d;best=e}
+  }
+  if(!best){ // nothing to fight in sight: stay with you
+    if(dist(m.x,m.y,G.p.x,G.p.y)>2){const s=stepTo(m,G.p.x,G.p.y);if(s&&!monAt(s[0],s[1])&&!(s[0]===G.p.x&&s[1]===G.p.y)){m.x=s[0];m.y=s[1]}}
+    return;
+  }
   if(bd<=1){
+    best.asleep=false;
     if(Math.random()<.6){
       const dmg=dice(m.def.dmg[0],m.def.dmg[1]);
       const dead=damageMon(best,dmg,G.p.org.id);
-      if(monSeen(m)||monSeen(best))msg("Your servant strikes the "+best.def.n+(dead?": slain.":" ("+dmg+")."),"mg-good");
+      if(monSeen(m)||monSeen(best))msg("Your servant strikes "+the(best.def.n)+(dead?": slain.":" ("+dmg+")."),"mg-good");
     }
     return;
   }
@@ -3291,25 +3390,27 @@ function allyAct(m){
   }
 }
 function monHitAlly(m,a){
+  a.asleep=false;
   if(Math.random()<.6){
     const dmg=dice(m.def.dmg[0],m.def.dmg[1]);
     const seen=monSeen(m)||monSeen(a);
     a.hp-=dmg;
-    if(seen&&!a.ally&&Math.random()<.5)msg("The "+m.def.n+" savages the "+a.def.n+".","mg-sys");
+    if(seen&&!a.ally&&Math.random()<.5)msg(The(m.def.n)+" savages "+the(a.def.n)+".","mg-sys");
     if(a.hp<=0){const i=G.mons.indexOf(a);if(i>=0)G.mons.splice(i,1);
       if(a.ally)msg("Your servant is torn apart.","mg-dmg");
-      else if(seen)msg("The "+a.def.n+" is torn apart.","mg-sys")}
+      else if(seen)msg(The(a.def.n)+" is torn apart.","mg-sys")}
   }
 }
 /* ============ magic, powers, ranged ============ */
 function nearestTarget(minD,maxD){
   const p=G.p;let best=null,bd=99;
   for(const m of G.mons){
-    if(m.ally)continue;
+    if(!foe(m))continue;
     const d=dist(p.x,p.y,m.x,m.y);
     if(d<(minD||1)||d>(maxD||7))continue;
     if(!monSeen(m)||!losClear(p.x,p.y,m.x,m.y))continue;
-    if(d<bd){bd=d;best=m}
+    const q=d+(m.def.fl.visit?50:0); // a visitor cannot be hurt: aim at it only when nothing else is there
+    if(q<bd){bd=q;best=m}
   }
   return best;
 }
@@ -3324,7 +3425,7 @@ function teleportPlayer(range){
 }
 function armTarget(k){
   const p=G.p;
-  const foes=G.mons.filter(m=>!m.ally&&monSeen(m)&&losClear(p.x,p.y,m.x,m.y)&&dist(p.x,p.y,m.x,m.y)<=7);
+  const foes=G.mons.filter(m=>foe(m)&&monSeen(m)&&losClear(p.x,p.y,m.x,m.y)&&dist(p.x,p.y,m.x,m.y)<=7);
   if(foes.length<=1){G._spellTarget=foes[0]||null;castSpell(k);return}
   G._targeting=k;G._spellTarget=null;
   msg("Tap a foe to aim "+SPELLS[k].n+". Tap yourself to cancel.","mg-mag");
@@ -3335,6 +3436,12 @@ function castSpell(k){
   const p=G.p,sd=SPELLS[k];
   const cost=Math.max(1,sd.sp-behv("spellThrift"));
   if(p.sp<cost){msg("Not enough SP.","mg-sys");return}
+  let t=null; // a spell with nothing to hit costs nothing, and teaches nothing
+  if(["breath","mm","frost","orb","fball"].includes(k)){
+    const s=G._spellTarget;G._spellTarget=null;
+    t=k==="breath"?nearestTarget(1,5):s&&k!=="fball"&&G.mons.includes(s)&&monSeen(s)?s:nearestTarget(1,7);
+    if(!t){msg("No target in sight.","mg-sys");return}
+  }
   let fail=clamp(.28-charLvl()*.012-smod(p.st[p.org.stat])*.04,.03,.6);
   if(suppressed()){fail=Math.min(.9,fail+.3);
     if(!G.supHint){G.supHint=1;msg("The working bends. Something nearby is unwriting it.","mg-mag")}}
@@ -3343,37 +3450,30 @@ function castSpell(k){
   tag(p.org.id,sd.sp);
   const lvl=charLvl();
   if(k==="breath"){
-    const t=nearestTarget(1,5);
-    if(!t){msg("No target in sight.","mg-sys");p.sp+=cost;return}
     t.asleep=false;t.aware=true;
-    const dmg=dice(5,6,Math.floor(lvl/2));
-    const dead=damageMon(t,dmg,p.org.id);
-    msg("You breathe what was folded ("+dmg+")"+(dead?": ash.":"."),"mg-mag");
-    endTurn();return;
+    const e2=monElScale(t,dice(5,6,Math.floor(lvl/2)),"fire");
+    const dead=e2.d>0?damageMon(t,e2.d,p.org.id):false;
+    msg("You breathe what was folded ("+e2.d+e2.t+")"+(dead?": ash.":"."),"mg-mag");
+    reveal();endTurn();return;
   }
   if(k==="mirror"){spawnClone(14);endTurn();return}
   if(k==="mm"||k==="frost"||k==="orb"){
-    const t=G._spellTarget&&G.mons.includes(G._spellTarget)&&monSeen(G._spellTarget)?G._spellTarget:nearestTarget(1,7);
-    G._spellTarget=null;
-    if(!t){msg("No target in sight.","mg-sys");p.sp+=cost;return}
     let dmg=k==="mm"?dice(1,4,Math.floor(lvl/2)):dice(3,6,Math.floor(lvl/2));
     if(k==="orb"&&t.def.fl.undead)dmg*=2;
     let btag="";
     if(k==="frost"){const e2=monElScale(t,dmg,"frost");dmg=e2.d;btag=e2.t}
     t.asleep=false;t.aware=true;
     const dead=dmg>0?damageMon(t,dmg,p.org.id):false;
-    msg("The bolt strikes the "+t.def.n+" ("+dmg+btag+")"+(dead?": destroyed.":". "+Math.max(0,Math.ceil(t.hp))+"/"+t.mhp+" left."),"mg-mag");
+    msg("The bolt strikes "+the(t.def.n)+" ("+dmg+btag+")"+(dead?": destroyed.":". "+Math.max(0,Math.ceil(t.hp))+"/"+t.mhp+" left."),"mg-mag");
   }else if(k==="fball"){
-    const t=nearestTarget(1,7);
-    if(!t){msg("No target in sight.","mg-sys");p.sp+=cost;return}
     msg("Fire blooms.","mg-mag");
     const cx=t.x,cy=t.y;
     for(const m of G.mons.slice()){
-      if(m.ally||dist(cx,cy,m.x,m.y)>1)continue;
+      if(!foe(m)||dist(cx,cy,m.x,m.y)>1)continue;
       m.asleep=false;m.aware=true;
       const e2=monElScale(m,dice(6,6),"fire");
       const dead=e2.d>0?damageMon(m,e2.d,p.org.id):false;
-      msg("The "+m.def.n+" burns ("+e2.d+e2.t+")"+(dead?": ash.":"."),"mg-mag");
+      msg(The(m.def.n)+" burns ("+e2.d+e2.t+")"+(dead?": ash.":"."),"mg-mag");
     }
   }else if(k==="phase")teleportPlayer(8);
   else if(k==="tele")teleportPlayer(0);
@@ -3384,30 +3484,35 @@ function castSpell(k){
   else if(k==="clw"){p.hp=Math.min(p.mhp,p.hp+dice(2,8));p.status.pois=Math.max(0,p.status.pois-4);msg("Wounds close.","mg-good")}
   else if(k==="csw"){p.hp=Math.min(p.mhp,p.hp+dice(4,8));p.status.pois=0;p.status.blind=0;msg("You are mended.","mg-good")}
   else if(k==="heal"){p.hp=Math.min(p.mhp,p.hp+dice(8,8));msg("You are made whole.","mg-good")}
+  if(t)reveal();
   endTurn();
 }
-function fireBow(){
+/* at: the one you tapped. Without it, or once it is down, the nearest */
+function fireBow(at){
   const p=G.p,it=p.eq.b;
   if(!it){msg("Nothing to fire.","mg-sys");return}
   const b=BOWS[it.k];
   if(b.gun&&(!it.ammo||it.ammo<=0)){msg("Click. Empty.","mg-sys");return}
   const shots=1+bonus("bowshot");
+  const clear=m=>G.mons.includes(m)&&foe(m)&&monSeen(m)&&losClear(p.x,p.y,m.x,m.y)&&dist(p.x,p.y,m.x,m.y)<=7;
+  if(at&&!clear(at)){msg("No clean shot at that one from here.","mg-sys");return}
   let fired=false;
   for(let s=0;s<shots;s++){
     if(b.gun&&it.ammo<=0)break;
-    const t=nearestTarget(1,7);
+    const t=at&&clear(at)?at:nearestTarget(1,7);
     if(!t)break;
     fired=true;
+    const sneak=t.asleep||!t.aware;
     if(b.gun&&!(behv("ammoSave")&&ri(1,100)<=behv("ammoSave")))it.ammo--;
     t.asleep=false;t.aware=true;
-    if(t.phased){msg("Your shot passes through where the "+t.def.n+" almost is.","mg-hit");continue}
+    if(t.phased){msg("Your shot passes through where "+the(t.def.n)+" almost is.","mg-hit");continue}
     if(Math.random()<hitChance(bowSkill(),t.def.ac)){
       let dmg=Math.max(1,dice(b.d[0],b.d[1])+smod(p.st[3])+(it.b||0)+bonus("dmg"));
-      if(it.x&&it.x.slay&&t.def.fl[it.x.slay])dmg*=2;
-      if(Math.random()*100<bonus("critc")){dmg*=2;G._crit=true}
+      dmg=markDamage(it,t,dmg);learnMark(it);
+      if((sneak&&mergeActive("Stalker"))||Math.random()*100<bonus("critc")){dmg*=2;G._crit=true}
       dmg=oreDmg(t,dmg,b);
       const dead=damageMon(t,dmg,p.org.id);
-      msg((b.gun?"The shot takes":"Your shot hits")+" the "+t.def.n+" ("+dmg+")"+(dead?": down.":"."),"mg-hit");
+      msg((b.gun?"The shot takes":"Your shot hits")+" "+the(t.def.n)+" ("+dmg+")"+(dead?": down.":"."),"mg-hit");
       if(!dead&&behv("reel")&&ri(1,100)<=behv("reel")){
         const adj=[[p.x+1,p.y],[p.x-1,p.y],[p.x,p.y+1],[p.x,p.y-1]].filter(s=>passableFor(null,s[0],s[1])&&!monAt(s[0],s[1]));
         if(adj.length){adj.sort((A,B)=>dist(A[0],A[1],t.x,t.y)-dist(B[0],B[1],t.x,t.y));
@@ -3416,6 +3521,7 @@ function fireBow(){
     }else msg("Your shot goes wide.","mg-hit");
   }
   if(!fired){msg("No target in range.","mg-sys");return}
+  reveal();
   G.lastMove=false;
   endTurn();
 }
@@ -3442,8 +3548,8 @@ function usePower(){
   if(s.eff==="blink")teleportPlayer(mag);
   else if(s.eff==="gravpull"){
     let n=0;
-    for(const m of G.mons){
-      if(m.ally||!monSeen(m)||!losClear(p.x,p.y,m.x,m.y))continue;
+    for(const m of G.mons.slice()){
+      if(!foe(m)||!monSeen(m)||!losClear(p.x,p.y,m.x,m.y))continue;
       for(let st2=0;st2<2;st2++){
         const dx=Math.sign(p.x-m.x),dy=Math.sign(p.y-m.y);
         const nx=m.x+dx,ny=m.y+dy;
@@ -3454,6 +3560,7 @@ function usePower(){
       damageMon(m,mag,p.org.id);n++;
     }
     msg(n?"Gravity remembers where you are. "+n+" dragged.":"Nothing to pull.","mg-shard");
+    if(n)reveal();else acted=false;
   }
   else if(s.eff==="rage"){p.status.rage=8+mag;msg("Everything simplifies.","mg-shard")}
   else if(s.eff==="ghost"){p.status.ghost=mag;msg("You come apart, politely.","mg-shard")}
@@ -3465,9 +3572,10 @@ function usePower(){
       spawnMon(pickMon(G.depth),sp[0],sp[1],true,10+s.rating);n++;
     }
     msg(n?"You call, and "+n+" answer. They do not ask why.":"No room to call.","mg-shard");
+    if(!n)acted=false;
   }
   else if(s.eff==="tinker"){
-    if(p.inv.length>=INVMAX)msg("Your pack is full. The idea evaporates.","mg-sys");
+    if(p.inv.length>=INVMAX){msg("Your pack is full. The idea evaporates.","mg-sys");acted=false}
     else{const d={t:"dev",k:pick(Object.keys(DEVICES)),ch:2+Math.ceil(s.rating/2)};
       p.inv.push(d);msg("You improvise: "+itemName(d)+".","mg-shard")}
   }
@@ -3477,7 +3585,7 @@ function usePower(){
     else{const dmg=dice(2+Math.ceil(mag/2),6);
       t.asleep=false;t.aware=true;
       const dead=damageMon(t,dmg,p.org.id);
-      msg(s.name+" answers ("+dmg+")"+(dead?": erased.":"."),"mg-shard")}
+      msg(s.name+" answers ("+dmg+")"+(dead?": erased.":"."),"mg-shard");reveal()}
   }
   else if(s.eff==="mindmap"){
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)G.seen[y][x]=true;
@@ -3488,12 +3596,13 @@ function usePower(){
   else if(s.eff==="form"){p.status.form=12+mag;msg("You borrow a worse shape.","mg-shard")}
   else if(s.eff==="nullify"){
     let n=0;
-    for(const m of G.mons)if(!m.ally&&monSeen(m)){m.nul=mag;n++}
+    for(const m of G.mons)if(foe(m)&&monSeen(m)){m.nul=mag;n++}
     msg(n?"Their tricks are suspended. "+n+" audited.":"No one to audit.","mg-shard");
+    if(!n)acted=false;
   }
   else if(s.eff==="veil"){
     p.status.veil=mag;
-    for(const m of G.mons)if(!m.def.fl.boss)m.aware=false;
+    for(const m of G.mons)if(!findsYou(m))m.aware=false;
     msg("The world forgets you, for now.","mg-shard");
   }
   if(!acted)return;
@@ -3509,7 +3618,11 @@ function usePower(){
   endTurn();
 }
 /* ============ consumables ============ */
-function removeInv(it){const i=G.p.inv.indexOf(it);if(i>=0)G.p.inv.splice(i,1)}
+function removeInv(it){
+  const p=G.p,i=p.inv.indexOf(it),so=slotOf(it);
+  if(so){p.eq[so]=null;fitSP()} // or its magic would stay behind
+  if(i>=0)p.inv.splice(i,1);
+}
 function quaff(it){
   const p=G.p,k=it.k;
   if(it.t==="vial"){drinkVial(it);return}
@@ -3533,7 +3646,7 @@ function quaff(it){
     if(p.race.ab.rPois||bonus("rPois")>0||bonus("quaffsafe")>0)msg("It tastes rude but harmless.","mg-good");
     else{p.status.pois+=ri(8,14);msg("Poison. Of course.","mg-dmg")}
   }
-  if(poolHasSkill("alchemist","Transmuter")&&Math.random()<.25&&p.inv.length<22){
+  if(poolHasSkill("alchemist","Transmuter")&&Math.random()<.25&&p.inv.length<INVMAX){
     p.inv.push({t:"pot",k});msg("The empty bottle refills itself. Transmuter's due.","mg-good");
   }
   endTurn();
@@ -3542,15 +3655,16 @@ function quaff(it){
 function vialPower(r){return clamp(r<=4?r:4+Math.ceil((r-4)/2),2,7)}
 function drinkVial(it){
   const p=G.p;
-  removeInv(it);
   if(!p.shards)p.shards=[];
   if(p.shards.length<3){
-    const opts=[];
-    for(let i=0;i<3;i++){
-      const pw=genPower(vialPower(it.r),null,true);
+    const opts=[],has=c=>p.shards.some(s=>s.cls===c);
+    it.off=(it.off||[]).filter(w=>!has(w.cls));
+    for(const c of Object.keys(CLASSIF).sort(()=>Math.random()-.5))
+      if(it.off.length<3&&!has(c)&&!it.off.some(w=>w.cls===c))it.off.push(genPower(vialPower(it.r),c,true));
+    for(const pw of it.off){
       opts.push({label:pw.name+" ("+pw.cls+" "+pw.rating+")",
         desc:pw.desc+(pw.db.length?". Cost: "+pw.db.map(d=>DRAWS[d].tx).join("; "):""),
-        fn:()=>{p.shards.push(pw);p.shard=pw;p.triggered=true;award("vialed");
+        fn:()=>{removeInv(it);p.shards.push(pw);p.shard=pw;p.triggered=true;award("vialed");
           announce("The vial takes, quietly. "+pw.name+". "+pw.cls+" "+pw.rating+". No cost.","shard",true);
           renderHud();endTurn()}});
     }
@@ -3558,6 +3672,7 @@ function drinkVial(it){
     choiceModal("THE VIAL",opts);
     return;
   }
+  removeInv(it);
   const tgt=pick(p.shards);
   if(Math.random()<.3){
     award("deviant");
@@ -3593,7 +3708,7 @@ function readScroll(it){
   else if(k==="aggr"){for(const m of G.mons){m.asleep=false;m.aware=true}msg("The scroll SCREAMS.","mg-dmg")}
   else if(k==="enh"){
     const eq=["w","b","a","s"].map(s=>p.eq[s]).filter(Boolean);
-    if(eq.length){const t=pick(eq);t.b=(t.b||0)+1;msg("The "+itemName(t)+" gleams.","mg-good")}
+    if(eq.length){const t=pick(eq);t.b=(t.b||0)+1;msg(The(itemName(t))+" gleams.","mg-good")}
     else msg("Nothing worn to enchant.","mg-sys");
   }
   endTurn();
@@ -3606,9 +3721,9 @@ function useDevice(it){
   const k=it.k;
   msg("You trigger the "+DEVICES[k].n+".","mg-mag");
   if(k==="zapper"){const t=nearestTarget(1,7);
-    if(t){t.asleep=false;t.aware=true;const dmg=dice(3,6);
-      const dead=damageMon(t,dmg,p.org.id);
-      msg("Arc lightning ("+dmg+")"+(dead?": done.":"."),"mg-mag")}
+    if(t){t.asleep=false;t.aware=true;const e2=monElScale(t,dice(3,6),"shock");
+      const dead=e2.d>0?damageMon(t,e2.d,p.org.id):false;
+      msg("Arc lightning ("+e2.d+e2.t+")"+(dead?": done.":"."),"mg-mag");reveal()}
     else msg("It arcs at nothing.","mg-sys");}
   else if(k==="mender")p.hp=Math.min(p.mhp,p.hp+dice(4,8));
   else if(k==="skipper")teleportPlayer(8);
@@ -3621,14 +3736,14 @@ function throwGren(it){
   const t=nearestTarget(1,6);
   if(!t){msg("No target within throwing arc.","mg-sys");return}
   removeInv(it);
-  msg("You lob the grenade.","mg-dmg");
+  msg("You lob the grenade.","mg-dmg");reveal();
   const cx=t.x,cy=t.y;
   for(const m of G.mons.slice()){
-    if(m.ally||dist(cx,cy,m.x,m.y)>1)continue;
+    if(!foe(m)||dist(cx,cy,m.x,m.y)>1)continue;
     m.asleep=false;m.aware=true;
     const dmg=dice(5,6);
     const dead=damageMon(m,dmg,G.p.org.id);
-    msg("The "+m.def.n+" is shredded ("+dmg+")"+(dead?": gone.":"."),"mg-dmg");
+    msg(The(m.def.n)+" is shredded ("+dmg+")"+(dead?": gone.":"."),"mg-dmg");
   }
   endTurn();
 }
@@ -3650,7 +3765,10 @@ function currentRoomTiles(){
 }
 function auditHere(){return G.mons.some(m=>m.def.fl.audit)}
 function dangerNearby(){
-  return auditHere()||G.mons.some(m=>!m.ally&&m.aware&&monSeen(m)&&losClear(m.x,m.y,G.p.x,G.p.y));
+  // whatever knows where you are and has a clear line to you, seen or not: a ghost, or an ogre while you are blind.
+  // While you hide they do not know you are there, but they are still there.
+  const p=G.p,h=hiding();
+  return auditHere()||G.mons.some(m=>foe(m)&&(m.aware||(h&&!m.asleep))&&losClear(m.x,m.y,p.x,p.y)&&(dist(m.x,m.y,p.x,p.y)<=8||monSeen(m)));
 }
 /* ---- the floor's clock: walking, resting, cooking and hosting all spend it ---- */
 function auditIn(){ // turns until the next Audit, or null where none comes
@@ -3681,6 +3799,12 @@ function passFloorTime(n){
   announce("THE AUDIT arrives, through the wall, holding your file.","watch",true);
   G.nextAudit=G.floorTurns+220;
 }
+function passTurns(n){
+  const p=G.p;p.turn+=n;
+  for(const s of p.shards||[])s.cd=Math.max(0,s.cd-n);
+  if(G.recallT>0)G.recallT=Math.max(1,G.recallT-n);
+  passFloorTime(n);
+}
 function restAct(){
   const p=G.p;
   if(dangerNearby()){
@@ -3691,15 +3815,17 @@ function restAct(){
   }
   closeModal();
   bankXP();
-  p.hp=p.mhp;p.sp=p.msp;p.turn+=30;
+  fitSP();
+  p.hp=p.mhp;p.sp=p.msp;
   for(const k in p.status)if(p.status[k]>0)p.status[k]=Math.max(0,p.status[k]-10);
+  if(!(p.status.ghost>0))solidAgain();
   msg("You rest. The dark holds its breath and waits for you.","mg-good");
   if(bonus("threshold")>0){
     G.threshold={tiles:currentRoomTiles(),turns:mergeActive("Gatewarden")?120:60};
     announce("The Threshold holds. This room is yours for a while.","watch",true);
   }
   tag("innkeeper",2);
-  passFloorTime(30);
+  passTurns(30);
   saveGame();
   fov();renderAll();
   processForks();
@@ -3728,11 +3854,11 @@ function cookAct(){
   }
   tag("cook",Math.floor(6*stratumMult(G.depth)*n));
   msg("You cook "+n+" part"+(n>1?"s":"")+". It is better than it has any right to be.","mg-good");
-  if(mergeActive("Provisioner")&&p.inv.length<22){
+  if(mergeActive("Provisioner")&&p.inv.length<INVMAX){
     p.inv.push({t:"meal"});msg("Enough left over for a field ration.","mg-good");
   }
   announce("Well Fed: regeneration and focus, "+p.status.wellfed+" turns.","watch");
-  p.turn+=5;passFloorTime(5);
+  passTurns(5);
   fov();renderAll();
   processForks();
 }
@@ -3755,7 +3881,7 @@ function hostAct(){
   if(p.ct.host>=5)award("host");
   tag("innkeeper",Math.floor(10*stratumMult(G.depth)));
   msg("You set a small fire, pour for absent friends, and host the dark itself. +"+heal+" HP.","mg-good");
-  p.turn+=10;passFloorTime(10);
+  passTurns(10);
   saveGame();
   fov();renderAll();
   processForks();
@@ -4174,7 +4300,7 @@ function draw(){
   }
   if(G._targeting){
     for(const m of G.mons){
-      if(m.ally||!monSeen(m)||!losClear(G.p.x,G.p.y,m.x,m.y)||dist(G.p.x,G.p.y,m.x,m.y)>7)continue;
+      if(!foe(m)||!monSeen(m)||!losClear(G.p.x,G.p.y,m.x,m.y)||dist(G.p.x,G.p.y,m.x,m.y)>7)continue;
       if(m.x<ox||m.y<oy||m.x>=ox+VW||m.y>=oy+VH)continue;
       const rx=px+(m.x-ox)*ts,ry=py+(m.y-oy)*ts;
       CTX.strokeStyle="#ff5a4a";CTX.lineWidth=2;CTX.globalAlpha=.9;
@@ -4251,13 +4377,14 @@ function renderHud(){
     h+='<div class="bar sp">SP <div class="track"><div class="fill" style="width:'+clamp(spP,0,100)+'%"></div></div> '+p.sp+"/"+p.msp+"</div>";}
   const stx=[];
   const spd=pspd();
-  if(spd!==0)stx.push('<span class="chip" style="color:'+(spd>0?"var(--good)":"var(--dmg)")+'">SPD '+(spd>0?"+":"")+spd+"</span>");
+  if(spd!==0)stx.push('<span class="chip" style="color:'+(spd>0?"var(--moss)":"var(--blood)")+'">SPD '+(spd>0?"+":"")+spd+"</span>");
   const S=p.status;
   if(S.pois>0)stx.push("PSN");if(S.blind>0)stx.push("BLND");if(S.bless>0)stx.push("BLS");
   if(S.haste>0)stx.push("FAST");if(S.shield>0)stx.push("WARD");if(S.wellfed>0)stx.push("FED");
   if(S.rage>0)stx.push("RAGE");if(S.ghost>0)stx.push("MIST");if(S.brand>0)stx.push("BRAND");
   if(S.veil>0)stx.push("VEIL");if(S.form>0)stx.push("FORM");if(S.migraine>0)stx.push("ACHE");
   {const n=auditIn();if(n!==null&&n<=120&&!auditHere())stx.push("AUDIT "+n)}
+  if(S.nul>0)stx.push("HUSH");
   if(S.stun>0)stx.push("RUNG");if(S.held>0)stx.push("HELD");if(S.prone>0)stx.push("DOWN");
   if(stx.length)h+='<div style="color:var(--blood)">'+stx.join(" ")+"</div>";
   h+='<div class="dep" style="color:'+PAL.acc+'">'+(G.depth*50)+" ft · "+p.gold+"g</div>";
@@ -4308,7 +4435,6 @@ function takeStairs(){
     }
     if((G.killsFloor||0)>=3&&!G.tookDmgThisFloor)award("untouched");
     G.killsFloor=0;
-    G.carry=G.mons.filter(m=>m.ally&&m.timer===undefined);
     if(behv("descendHeal")){const h=dice(behv("descendHeal"),8);
       p.hp=Math.min(p.mhp,p.hp+h);msg("Second wind ("+h+").","mg-good")}
     stopWalk();
@@ -4364,7 +4490,7 @@ function walkTo(tx,ty){
   const step=()=>{
     WALK=null;
     if(!G||G.over||!path.length)return;
-    if(G.mons.some(m=>!m.ally&&m.aware&&monSeen(m))){msg("You stop. Company.","mg-sys");return}
+    if(G.mons.some(m=>foe(m)&&m.aware&&monSeen(m))){msg("You stop. Company.","mg-sys");return}
     const[nx,ny]=path.shift();
     const t=G.map[ny][nx];
     if(t===T_DOOR){path.unshift([nx,ny])}
@@ -4400,7 +4526,7 @@ function canvasTap(e){
     const k=G._targeting;
     if(tx===p.x&&ty===p.y){G._targeting=null;msg("Aim released.","mg-sys");draw();return}
     const tm=monAt(tx,ty);
-    if(tm&&!tm.ally&&monSeen(tm)&&losClear(p.x,p.y,tm.x,tm.y)&&dist(p.x,p.y,tm.x,tm.y)<=7){
+    if(tm&&foe(tm)&&monSeen(tm)&&losClear(p.x,p.y,tm.x,tm.y)&&dist(p.x,p.y,tm.x,tm.y)<=7){
       G._targeting=null;G._spellTarget=tm;castSpell(k);return;
     }
     msg("No clear shot there. Tap a visible foe, or tap yourself to cancel.","mg-sys");return;
@@ -4409,7 +4535,7 @@ function canvasTap(e){
   const d=dist(p.x,p.y,tx,ty);
   const m=monAt(tx,ty);
   if(d===1){stopWalk();doPlayerMove(Math.sign(tx-p.x),Math.sign(ty-p.y));return}
-  if(m&&monSeen(m)&&p.eq.b){fireBow();return}
+  if(m&&foe(m)&&monSeen(m)&&p.eq.b){fireBow(m);return}
   if(G.seen[ty]&&G.seen[ty][tx])walkTo(tx,ty);
 }
 document.addEventListener("keydown",e=>{
@@ -4579,8 +4705,8 @@ function openInv(){
       b.onclick=ev=>{ev.stopPropagation();fn()};a.appendChild(b)};
     if(["wep","bow","arm","shl","ring","crown"].includes(it.t)){
       if(!it.art)mk("Examine",()=>{affixModal(it)});
-      if(eq)mk("Unready",()=>{p.eq[slotOf(it)]=null;
-        msg("You stow the "+itemName(it)+".","mg-sys");
+      if(eq)mk("Unready",()=>{p.eq[slotOf(it)]=null;fitSP();
+        msg("You stow "+the(itemName(it))+".","mg-sys");
         closeModal();endTurn();if(!G.over)openInv()});
       else mk("Ready",()=>{equipItem(p,it);closeModal();endTurn();if(!G.over)openInv()});
     }
@@ -4598,8 +4724,7 @@ function openInv(){
     if(it.t==="ammo")mk("Load",()=>{closeModal();loadAmmo(it);if(!G.over)openInv()});
     if(it.t==="crate")mk("Open",()=>{closeModal();openCrate(it);if(!G.over)openInv()});
     mk("Drop",()=>{removeInv(it);
-      const so=slotOf(it);if(so)p.eq[so]=null;
-      G.items.push({x:p.x,y:p.y,it});
+      dropAt(p.x,p.y,it);
       msg("You drop "+aName(it)+".","mg-sys");closeModal();endTurn();
       if(!G.over&&G.p.inv.length)openInv()});
     if(it.art)r.lastChild.appendChild(a);else r.appendChild(a);
@@ -4663,12 +4788,13 @@ function openHelp(){
   }
   const rows=[
    ["Move","Tap adjacent tiles or use the pad. Tap far tiles to autowalk. Diagonals matter."],
-   ["Fight","Move into a monster. Tap a distant one to fire your readied bow or gun."],
+   ["Fight","Move into a monster. Tap a distant one to fire your readied bow or gun at it."],
    ["Dig","Move into a wall with a pick in your pack. Amber % veins pay ore."],
    ["XP","Kills accrue UNBANKED (⌁). New monster types pay double; repeats decay. Bank by resting at Camp. Die and the unbanked dies with you. What you banked stays on the Company's books and earns a head start on later descents."],
    ["Resting","Rest at Camp heals you fully and banks your XP, but it spends 30 turns of the floor's time. Overstay and THE AUDIT comes through the wall for you. It comes again every 220 turns until you leave."],
    ["Classes","Your origin is one of three classes, and every kill feeds it. Digging, cooking, hosting, surveying, reading and potions put other classes on offer: choose up to two from Camp. Those grow by their own work and a quarter of every kill. Level 10 forks. Two classes at 10 that share ground can merge, once, forever."],
-   ["Shard","Fall below 20% HP with two hostiles watching and you may trigger a power. Powers cost cooldowns and conditions, never SP. Vials are the other way in."],
+   ["Shard","Fall to about a fifth of your health (a quarter on the Tourist shift, less on the hard ones) and you trigger a power. You can carry three, and each takes a closer call than the last. A power has a cooldown, and one won the hard way often has a cost. Vials are the other way in: pick one of three, at no cost."],
+   ["Hiding","A Stranger's veil and a Breaker's mist last until they run out or you attack, whichever is first. Use them to get away, or for one sure first blow. They only cool while you can be seen."],
    ["The Watcher","It narrates. It rewards spectacle with crates. The tone dial on the title screen sets how much it talks."],
    ["Depth","Every 4 floors the stratum changes: new fauna, new loot dialect, new voice. Below 400 feet everything also gets tougher: 12% more health and damage, then 18%, then 24%. Half that on the Tourist shift. THE FIRST TRIGGER holds floor 20. The Witness shift alone opens what lies beneath."],
    ["The Store","The Company Store trades on stratum floors and sometimes between. Coin buys gear, vials, ammunition. Your surplus sells."],
@@ -4688,11 +4814,11 @@ const BKEY={hit:"to hit",dmg:"damage",ac:"AC",stealth:"stealth",save:"saves",reg
  critc:"% crit",exploreb:"survey",quaffsafe:"safe quaff",goldb:"vein yield",dr:"DR",
  luck:"luck",cheat:"cheat death",scrs:"% scroll saved",rPois:"poison-proof",seeInv:"sees the unseen",thrall:"extra thrall",spd:"speed"};
 const VIRTUE_TX={
- slay:v=>"Triple damage against "+(v==="trollish"?"trollkind":v==="undead"?"the undead":v==="dragon"?"dragonkind":v),
+ slay:v=>"Double damage against "+(v==="trollish"?"trollkind":v==="undead"?"the undead":v==="dragon"?"dragonkind":v),
  brand:v=>"Adds "+v[0]+"d"+v[1]+" extra damage on every hit",
  digfast:v=>"Digs through rubble "+(v>1?"much ":"")+"faster",
  critc:v=>"+"+v+"% chance to crit",
- stratb:v=>"+"+v+" damage per stratum descended. Grows as you go deeper",
+ stratb:()=>"+2 damage",
  dr:v=>"Shrug off "+v+" damage from every blow",
  regen:v=>"Wounds close faster",
  save:v=>"+"+v+" to saving throws",
@@ -4768,16 +4894,16 @@ function shardLive(s){
   switch(s.eff){
     case "blink":return "Step up to "+m+" tiles through nothing";
     case "gravpull":return "Drag every visible foe 2 tiles toward you and hit each for "+m;
-    case "rage":return "Fury for "+(8+m)+" turns (passive: shrug "+Math.ceil(s.rating/3)+" damage)";
-    case "ghost":return "Untouchable mist for "+m+" turns";
-    case "summon":return "Call up to "+Math.min(m,6)+" bound servants (6 is all the room there is) for "+(10+s.rating)+" turns";
+    case "rage":return "+3 to hit and shrug 1 more damage for "+(8+m)+" turns (passive: shrug "+Math.ceil(s.rating/3)+" damage)";
+    case "ghost":return "Mist for "+m+" turns, or until you attack: walls let you through and nothing finds you";
+    case "summon":return "Call "+m+" bound servant"+(m>1?"s":"")+" for "+(10+s.rating)+" turns";
     case "tinker":return "Improvise a device with "+(2+Math.ceil(s.rating/2))+" charges";
     case "bolt":return (2+Math.ceil(m/2))+"d6 to the nearest foe";
     case "mindmap":return "Reveal the whole level and every foe on it (passive: +"+s.rating+"% crit)";
-    case "brand":return "Your next blows land x3 for 6 turns";
-    case "form":return "Borrowed shape, +STR +CON and claws, for "+(12+m)+" turns";
+    case "brand":return "Your blows land x3 for 5 turns";
+    case "form":return "Borrowed shape: +3 damage and +1 AC for "+(12+m)+" turns";
     case "nullify":return "Visible foes lose breath, spells and tricks for "+m+" turns";
-    case "veil":return "Everything forgets you for "+m+" turns";
+    case "veil":return "Everything forgets you for "+m+" turns, or until you attack";
   }
   return capz(s.desc);
 }
@@ -4831,7 +4957,9 @@ function openShardModal(){
     s.cls+" "+s.rating+(s.second?" (deepened)":"")+" · cooldown "+s.cdMax+(p.shards&&p.shards.length>1?" · "+p.shards.length+" carried":""));
   mrow(L,"Effect",shardLive(s)+".");
   for(const d of s.db)mrow(L,"Cost",capz(DRAWS[d].tx)+".");
-  mrow(L,"Cooldown",s.cd>0?s.cd+" turns remaining of "+s.cdMax+".":"Ready. "+s.cdMax+" turns after use.");
+  const hides=s.eff==="veil"||s.eff==="ghost";
+  mrow(L,"Cooldown",(s.cd>0?s.cd+" turns remaining of "+s.cdMax+".":"Ready. "+s.cdMax+" turns after use.")+(hides?" It starts to cool once you are seen again.":""));
+  if(hides)mrow(L,"What finds you anyway","The things at the very bottom, WET ALEPH, and anything whose file says it always knows. You cannot rest while something awake is in view.");
   if(s.second)mrow(L,"Second trigger","It has already leaned closer once.");
 }
 function inspectTile(tx,ty){
@@ -4863,7 +4991,7 @@ function openMonModal(m){
   if(d.prt)mrow(L,"PRT file",d.prt+(m.phased?" · PHASED OUT":""));
   const F=d.fl,words=[];
   if(F.pack)words.push("hunts in packs");if(F.pois)words.push("venomous");if(F.undead)words.push("undead");
-  if(F.invis)words.push("unseen");if(F.breath)words.push("breathes "+(F.brEl?F.brEl+" ":"")+"("+F.breath+"d6)");if(F.blind)words.push("blinding");
+  if(F.invis)words.push("unseen until it strikes");if(F.breath)words.push("breathes "+(F.brEl?F.brEl+" ":"")+"("+F.breath+"d6)");if(F.blind)words.push("blinding");
   if(F.drainX)words.push("drains promise");if(F.drainH)words.push("drains life");if(F.regen)words.push("regenerates");
   if(F.noSleep)words.push("never sleeps");if(F.phase)words.push("walks through walls");if(F.summon)words.push("calls others");
   if(F.thief)words.push("light fingers");if(F.caster)words.push("casts");if(F.shoot)words.push("shoots");
@@ -4872,6 +5000,7 @@ function openMonModal(m){
   if(F.brk)words.push("half-here");if(F.tinker)words.push("builds");if(F.track)words.push("always knows");
   if(F.nulTouch)words.push("steals the words");if(F.acTouch)words.push("ignores armor");if(F.molt)words.push("sheds shapes");
   if(F.conf)words.push("gets into your head");if(F.el)words.push(F.el+"-touched");
+  if(F.suppress)words.push("hushes powers and spells");
   if(F.drainC)words.push("drinks charges");if(F.disen)words.push("corrodes what you carry");
   if(BREEDERS.includes(d.n))words.push("divides when let be");
   if(FACTIONS[d.n])words.push(FACTIONS[d.n]+"-sworn, hates the "+RIVALS[FACTIONS[d.n]]);
@@ -4885,10 +5014,9 @@ function openMonModal(m){
   if(!p.ct.inspected)p.ct.inspected={};
   if(!p.ct.inspected[d.n]){p.ct.inspected[d.n]=1;tag("scribe",Math.floor(4*stratumMult(G.depth)))}
   const k=p.killCt[d.n]||0;
-  const mult=Math.max(0.20,Math.pow(0.85,k));
-  const val=Math.max(1,Math.floor(d.xp*stratumMult(G.depth)*mult*(k===0?2:1)));
+  const kn=killK(d),val=killWorth(d);
   mrow(L,"Your record: "+k+" killed",
-    k===0?"First kill pays double: ⌁ "+val+".":"Novelty x"+mult.toFixed(2)+": worth ⌁ "+val+" now.");
+    kn===0?(k?"New again in this stratum":"First kill")+" pays "+(behv("firstx")?"triple":"double")+": ⌁ "+val+".":"Novelty x"+killMult(kn).toFixed(2)+": worth ⌁ "+val+" now.");
 }
 function openBestiary(){
   openModal("LEDGER OF KILLS");
@@ -4896,12 +5024,11 @@ function openBestiary(){
   const defs=MONS.concat(UNIQ.map(u=>u.def)).concat(p.codex||[]);
   const known=defs.filter(d=>p.killCt[d.n]);
   mrow(L,p.kills+" kills · "+known.length+" of "+defs.length+" kinds",
-    "Novelty decays per kind: each repeat pays 0.85x, floor 0.10x. First kills pay double.");
+    "First kills pay double. Each repeat pays "+(behv("novG")?"0.90":"0.85")+"x the last, never under 0.20x, and every new stratum halves the count.");
   if(!known.length){mrow(L,"Nothing yet.","The dark is patient.");return}
   for(const d of known){
     const k=p.killCt[d.n];
-    const mult=Math.max(0.20,Math.pow(0.85,k));
-    const val=Math.max(1,Math.floor(d.xp*stratumMult(G.depth)*mult));
+    const val=killWorth(d);
     const F=d.fl,w=[];
     if(F.pack)w.push("pack");if(F.pois)w.push("venom");if(F.undead)w.push("undead");
     if(F.invis)w.push("unseen");if(F.breath)w.push("breath");if(F.drainX)w.push("drains ⌁");
@@ -4930,6 +5057,7 @@ function snapshotG(){
     threshold:G.threshold?{tiles:[...G.threshold.tiles],turns:G.threshold.turns}:null,
     fq:G.forkQueue.map(f=>({id:f.pool.id,tier:f.tier})),robbed:G.robbed,
     altars:G.altars,bellDebt:G.bellDebt||0,stain:G.stain||0,recallT:G.recallT||0,stained1:G.stained1||0,
+    cheatUsed:!!G.cheatUsed,slammed:!!G.slammed,veinFight:!!G.veinFight,veinsDug:G.veinsDug||0,veinsTotal:G.veinsTotal||0,relicNames:G.relicNames,
     idPot:G.idPot,idScr:G.idScr,potLook:G.potLook,scrLook:G.scrLook,
     p:{race:p.race,org:p.org,st:p.st,gold:p.gold,kills:p.kills,turn:p.turn,inv:p.inv,eqIdx,
        status:p.status,shard:p.shard,triggered:p.triggered,en:p.en||0,maxDepth:p.maxDepth||1,
@@ -4954,6 +5082,7 @@ function restoreG(str){
     killCt:rp.killCt,ct:rp.ct,found:rp.found||{},codex:rp.codex||[],
     visSeen:rp.visSeen||{},name:rp.name||genName(),orgPool:rp.orgPool||null,shards:rp.shards||(rp.shard?[rp.shard]:[]),trigT:rp.trigT,bg:(rp.bgId&&BACKS.find(b9=>b9.id===rp.bgId))||null,prtSeen:rp.prtSeen||{},killCt:rp.killCt||{},killStr:rp.killStr||{},god:(rp.god===undefined?null:rp.god),piety:rp.piety||0,godCd1:rp.godCd1||0,godCd2:rp.godCd2||0,godG:rp.godG||0,godK:rp.godK||0,evolved:rp.evolved||null,
     x:rp.x,y:rp.y,hp:rp.hp,mhp:rp.mhp,sp:rp.sp,msp:rp.msp};
+  for(const s of p.shards)if(s.eff==="veil"&&CLASSIF[s.cls])s.mag=Math.min(s.mag,CLASSIF[s.cls].mk(s.rating).mag); // veils saved before v19 ran longer
   p.shard=p.shards[rp.shardI||0]||p.shards[0]||null;
   for(const s of["w","b","a","s","r1","r2","c"])p.eq[s]=rp.eqIdx&&rp.eqIdx[s]>=0?p.inv[rp.eqIdx[s]]:null;
   G={p,depth:g.depth,msgs:g.msgs||[],over:false,won:!!g.won,ach:g.ach,artsOut:g.artsOut,
@@ -4965,7 +5094,8 @@ function restoreG(str){
     map:g.map,seen:g.seen,rooms:g.rooms,mons:g.mons,items:g.items,
     idPot:g.idPot,idScr:g.idScr,potLook:g.potLook,scrLook:g.scrLook,ktt:0,
     diffI:(g.diffI===undefined?1:g.diffI),diff:DIFFS[g.diffI===undefined?1:g.diffI],
-    relicNames:{},robbed:!!g.robbed,altars:g.altars||{},bellDebt:g.bellDebt||0,
+    cheatUsed:!!g.cheatUsed,slammed:!!g.slammed,veinFight:!!g.veinFight,veinsDug:g.veinsDug||0,veinsTotal:g.veinsTotal||0,
+    relicNames:g.relicNames||{},robbed:!!g.robbed,altars:g.altars||{},bellDebt:g.bellDebt||0,
     stain:g.stain||0,recallT:g.recallT||0,stained1:g.stained1||0};
   G.vis=G.map.map(row=>row.map(()=>false));
   G.forkQueue=(g.fq||[]).map(f=>({pool:p.pools[f.id],tier:f.tier})).filter(f=>f.pool);

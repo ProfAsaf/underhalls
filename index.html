@@ -954,7 +954,7 @@ const CLASSIF={
  Mover:{mk:r=>({key:"blink",mag:4+r,cd:8,d:"step "+(4+r)+" tiles sideways through nothing"})},
  Shaker:{mk:r=>({key:"gravpull",mag:r,cd:12,d:"wrench every visible foe 2 tiles and bruise them"})},
  Brute:{mk:r=>({key:"rage",mag:r,cd:22,pb:{dr:Math.ceil(r/3)},d:"passive: shrug "+Math.ceil(r/3)+" damage. Active: +3 to hit and shrug 1 more for "+(8+r)+" turns"})},
- Breaker:{mk:r=>({key:"ghost",mag:3+Math.ceil(r/2),cd:20,d:"mist for "+(3+Math.ceil(r/2))+" turns, or until you attack: walls let you through and nothing finds you"})},
+ Breaker:{mk:r=>({key:"ghost",mag:3+Math.ceil(r/2),cd:20,d:mistDoes(3+Math.ceil(r/2))})},
  Master:{mk:r=>({key:"summon",mag:Math.ceil(r/3),cd:26,d:"call "+Math.ceil(r/3)+" bound servant"+(r>3?"s":"")+" for "+(10+r)+" turns"})},
  Tinker:{mk:r=>({key:"tinker",mag:r,cd:26,d:"improvise a device with "+(2+Math.ceil(r/2))+" charges"})},
  Blaster:{mk:r=>({key:"bolt",mag:r,cd:6,d:(2+Math.ceil(r/2))+"d6 at the nearest foe"})},
@@ -963,6 +963,9 @@ const CLASSIF={
  Changer:{mk:r=>({key:"form",mag:r,cd:26,d:"borrowed shape: +3 damage and +1 AC for "+(12+r)+" turns"})},
  Trump:{mk:r=>({key:"nullify",mag:5+r,cd:20,d:"visible foes lose breath, spells and tricks for "+(5+r)+" turns"})},
  Stranger:{mk:r=>({key:"veil",mag:1+Math.ceil(r/2),cd:18,d:"everything forgets you for "+(1+Math.ceil(r/2))+" turns, or until you attack"})}};
+/* a mist is a head start and not a bed: how long until all of you is back, and how long they keep your trail */
+const MIST_THIN=4,MIST_TRAIL=30;
+function mistDoes(m){return "mist for "+m+" turns, or until you attack: walls let you through and nothing finds you. When it lifts, what was after you comes round the long way, and a rest has to wait "+MIST_THIN+" turns for the rest of you"}
 /* the named ones: two to a class, and each does what its name says. A power without a name here does the plain thing its class does */
 const half=r=>Math.ceil(r/2),third=r=>Math.ceil(r/3);
 const KEYSTONES=[
@@ -1147,7 +1150,7 @@ function checkSecondTrigger(){
   renderHud();
 }
 function shardFeed(){/* shards no longer grow from kills. Only triggers deepen them. */}
-const BUILD="v20 · 26 Dec";
+const BUILD="v21 · 26 Dec";
 const INVMAX=30;
 /* ============ items ============ */
 const WEAPONS={
@@ -2871,8 +2874,17 @@ function reveal(){
   const st=G.p.status,mist=st.ghost>0;
   st.veil=0;st.ghost=0;
   msg("You strike, and everything remembers you.","mg-sys");
-  if(mist)solidAgain();
+  if(mist)condense();
 }
+/* the mist lifts: whatever was after you comes round the long way, and you are not all back yet */
+function condense(){
+  const p=G.p;let n=0;
+  solidAgain();p.ex.thin=p.turn+MIST_THIN;
+  for(const m of G.mons){if(!m.trail)continue;
+    if(MIST_TRAIL&&foe(m)&&!m.asleep){m.aware=true;m.trail=p.turn+MIST_TRAIL;if(!losClear(m.x,m.y,p.x,p.y))n++}else delete m.trail}
+  if(n)msg(n>1?"What was after you has your trail again. They are coming round the long way.":"What was after you has your trail again. It is coming round the long way.","mg-dmg");
+}
+function thinFor(){const p=G.p;return p.status.ghost>0?p.status.ghost+MIST_THIN:Math.max(0,(p.ex.thin||0)-p.turn)}
 /* matter again: never inside rock, never on top of something */
 function solidAgain(){
   const p=G.p;
@@ -3306,8 +3318,8 @@ function endTurn(){
       }}}
   if(st.ghost>0){st.ghost--;
     if(st.ghost===0){
-      solidAgain();
       msg("You are matter again. The walls object retroactively.","mg-sys");
+      condense();
     }}
   if(st.neg>0&&--st.neg===0){solidAgain();msg("Rock is rock again. The room lets go of everyone.","mg-sys")}
   if(st.meat>0&&--st.meat===0){const w=p.ex.worn;p.ex.worn=null;solidAgain();msg((w?The(w.n):"The shape")+" comes off. Most of it.","mg-sys")}
@@ -3628,6 +3640,11 @@ function monsterAct(m){
   }
   /* approach */
   if(rooted(m))return;
+  if(m.trail>p.turn&&!targetAlly&&!fl.phase&&!losClear(m.x,m.y,p.x,p.y)){
+    const s=trailStep(m);
+    if(s&&!barred(s[0],s[1])){
+      if(G.map[s[1]][s[0]]===T_DOOR){G.map[s[1]][s[0]]=T_ODOOR;if(G.vis[s[1]][s[0]])msg("Something opens a door.","mg-sys");return}
+      m.x=s[0];m.y=s[1];return}}
   const dx=Math.sign(tx-m.x),dy=Math.sign(ty-m.y);
   const tries=[[dx,dy],[dx,0],[0,dy],[dx===0?1:dx,dy===0?1:dy]];
   for(const[ax,ay]of tries){
@@ -3644,6 +3661,23 @@ function monsterAct(m){
       if(G.vis[ny][nx])msg("Something opens a door.","mg-sys");return}
     if(passableFor(m,nx,ny)){m.x=nx;m.y=ny;return}
   }
+}
+/* steps to you over open ground and through doors, worked out once a turn for everything on your trail */
+let TRAILMAP=null;
+function trailStep(m){
+  const p=G.p,k=G.depth+":"+p.turn+":"+p.x+","+p.y;
+  if(!TRAILMAP||TRAILMAP.k!==k){
+    const d=new Int16Array(MW*MH).fill(-1),q=[p.y*MW+p.x];d[q[0]]=0;
+    for(let i=0;i<q.length;i++){const x=q[i]%MW,y=(q[i]-x)/MW;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy,b=ny*MW+nx;
+        if(nx<1||ny<1||nx>=MW-1||ny>=MH-1||d[b]>=0||(!passableFor(null,nx,ny)&&G.map[ny][nx]!==T_DOOR))continue;
+        d[b]=d[q[i]]+1;q.push(b)}}
+    TRAILMAP={k,d}}
+  let best=null,bd=TRAILMAP.d[m.y*MW+m.x];
+  if(bd<=1)return null;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=m.x+dx,ny=m.y+dy,v=TRAILMAP.d[ny*MW+nx];
+    if(v>=1&&v<bd&&!monAt(nx,ny)){bd=v;best=[nx,ny]}}
+  return best;
 }
 function monHitPlayer(m){
   const p=G.p,fl=m.def.fl;
@@ -3951,7 +3985,8 @@ function usePower(){
     if(n)reveal();else acted=false;
   }
   else if(s.eff==="rage"){p.status.rage=8+mag;msg("Everything simplifies.","mg-shard")}
-  else if(s.eff==="ghost"){p.status.ghost=mag;msg("You come apart, politely.","mg-shard")}
+  else if(s.eff==="ghost"){p.status.ghost=mag;for(const m of G.mons)if(foe(m)&&m.aware&&!m.def.fl.visit&&!m.def.fl.heart&&!calm(m))m.trail=1;
+    msg("You come apart, politely.","mg-shard")}
   else if(s.eff==="summon"){
     let n=0;
     for(let i=0;i<mag&&n<mag;i++){
@@ -4862,6 +4897,10 @@ function restAct(){
     }else{msg("Too dangerous to rest. Something is watching that is not the Watcher.","mg-dmg");return}
   }
   closeModal();
+  if(thinFor()){ // not all of you is back from the mist, or none of you is yet: wait for it, and hope
+    msg("You sit down and wait for the rest of you.","mg-sys");
+    while(thinFor()){G.lastMove=false;ACT="wait";endTurn();if(G.over||el("modal").classList.contains("on"))return;
+      if(dangerNearby()){msg("Something gets here before the rest of you does.","mg-dmg");fov();renderAll();return}}}
   bankXP();
   fitSP();
   p.hp=p.mhp;p.sp=p.msp;
@@ -4982,7 +5021,7 @@ function openCamp(){
   const p=G.p;
   const parts=p.inv.filter(i=>i.t==="part").length;
   const opts=[
-    {label:"Rest and bank ("+totalUnbanked()+" XP waiting)",desc:"Full recovery. Converts unbanked XP to your classes. Takes 30 turns."+auditNote(),fn:restAct},
+    {label:"Rest and bank ("+totalUnbanked()+" XP waiting)",desc:(thinFor()?"Not all of you is back from the mist. First "+thinFor()+" turns of waiting, and anything that finds you ends it. Then full":"Full")+" recovery. Converts unbanked XP to your classes. Takes 30 turns."+auditNote(),fn:restAct},
     {label:"Cook ("+parts+" parts)",desc:"Consume up to 3 monster parts for a lasting meal. Takes 5 turns.",fn:cookAct},
     {label:"Host a ritual"+(G.hostedHere?" (done here)":""),desc:"Once per floor. Small heal, a blessing, Innkeeper's trade. Banks XP. Takes 10 turns.",fn:hostAct},
     {label:"Merge classes",desc:eligibleMerges().length?"Offers available.":"Needs two classes at level 10 that share ground. Your origin counts.",fn:mergeAct},
@@ -5561,7 +5600,7 @@ function renderHud(){
   const S=p.status;
   if(S.pois>0)stx.push("PSN");if(S.blind>0)stx.push("BLND");if(S.bless>0)stx.push("BLS");
   if(S.haste>0)stx.push("FAST");if(S.shield>0)stx.push("WARD");if(S.wellfed>0)stx.push("FED");
-  if(S.rage>0)stx.push("RAGE");if(S.ghost>0)stx.push("MIST");if(S.brand>0)stx.push("BRAND");
+  if(S.rage>0)stx.push("RAGE");if(S.ghost>0)stx.push("MIST "+S.ghost);else if(thinFor())stx.push("THIN "+thinFor());if(S.brand>0)stx.push("BRAND");
   if(S.veil>0)stx.push("VEIL");if(S.form>0)stx.push("FORM");if(S.migraine>0)stx.push("ACHE");
   {const n=auditIn();if(n!==null&&n<=120&&!auditHere())stx.push("AUDIT "+n)}
   if(S.nul>0)stx.push("HUSH");
@@ -6009,7 +6048,7 @@ function openHelp(){
    ["Talking","The named ones that hold a floor can be told to stop. The papers say how. Walk up, pick the line that fits, and they put it down. The wrong line makes it worse. They remember who let them go."],
    ["Your dead","Characters you lose stay on the floor where they fell, with their best thing and a power. Kill them to take it back, or say their name and let them go."],
    ["Shard","Fall to about a fifth of your health (a quarter on the Tourist shift, less on the hard ones) and you trigger a power. You can carry three, and each takes a closer call than the last. A power has a cooldown, and one won the hard way often has a cost. Vials are the other way in: pick one of three, at no cost. The ones with names in capitals do what the name says."],
-   ["Hiding","A Stranger's veil and a Breaker's mist last until they run out or you attack, whichever is first. Use them to get away, or for one sure first blow. They only cool while you can be seen. A Rogue with the lamp out is noticed from three tiles instead of eight, and only sometimes even then. Get out of sight and what was after you gives up. You see no further than three tiles either."],
+   ["Hiding","A Stranger's veil and a Breaker's mist last until they run out or you attack, whichever is first. Use them to get away, or for one sure first blow. They only cool while you can be seen. Mist is a head start: when it lifts, what was after you comes round the long way, and a rest has to wait until all of you is back. A Rogue with the lamp out is noticed from three tiles instead of eight, and only sometimes even then. Get out of sight and what was after you gives up. You see no further than three tiles either."],
    ["The Watcher","It narrates. It rewards spectacle with crates. The tone dial on the title screen sets how much it talks."],
    ["Depth","Every 4 floors the stratum changes: new fauna, new loot dialect, new voice. Below 400 feet everything also gets tougher: 12% more health and damage, then 18%, then 24%. Half that on the Tourist shift. THE FIRST TRIGGER holds floor 20. The Witness shift alone opens what lies beneath."],
    ["The Store","The Company Store trades on stratum floors and sometimes between. Coin buys gear, vials, ammunition. Your surplus sells."],
@@ -6111,7 +6150,7 @@ function shardLive(s){
     case "blink":return "Step up to "+m+" tiles through nothing";
     case "gravpull":return "Drag every visible foe 2 tiles toward you and hit each for "+m;
     case "rage":return "+3 to hit and shrug 1 more damage for "+(8+m)+" turns (passive: shrug "+Math.ceil(s.rating/3)+" damage)";
-    case "ghost":return "Mist for "+m+" turns, or until you attack: walls let you through and nothing finds you";
+    case "ghost":return capz(mistDoes(m));
     case "summon":return "Call "+m+" bound servant"+(m>1?"s":"")+" for "+(10+s.rating)+" turns";
     case "tinker":return "Improvise a device with "+(2+Math.ceil(s.rating/2))+" charges";
     case "bolt":return (2+Math.ceil(m/2))+"d6 to the nearest foe";

@@ -1,10 +1,10 @@
 /* UNDERHALLS offline worker. Update workflow: bump CACHE, commit, push, then open online once and relaunch. */
-const CACHE="uh2-v26";
-const SEED=["./","./index.html"];
+const CACHE="uh2-v27";
+const SEED=["./","./index.html","./icon-180.png","./icon-512.png","./app.webmanifest"];
 self.addEventListener("install",e=>{
   e.waitUntil(
     caches.open(CACHE).then(c=>
-      Promise.all(SEED.map(u=>c.add(u).catch(()=>{})))
+      Promise.all(SEED.map(u=>c.add(new Request(u,{cache:"reload"})).catch(()=>{}))) /* "reload": straight from the site, not a copy the browser kept from before */
     ).then(()=>self.skipWaiting())
   );
 });

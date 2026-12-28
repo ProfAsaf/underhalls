@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Underhalls">
+<meta name="theme-color" content="#0f0d21">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <title>UNDERHALLS: The Vein Below</title>
 <style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#hud,#controls,#stat,#where,#homeRow{--fs:var(--fc,1)}
 :root{
   --bg:#0b0c10; --panel:#14161d; --panel2:#1a1d26; --line:#262a35;
   --ink:#e8e2d0; --dim:#8b8fa0; --faint:#565b66;
@@ -17,90 +23,116 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);
   font-family:ui-monospace,Menlo,Consolas,"Cascadia Mono","SF Mono",monospace;
-  font-size:14px;line-height:1.45;user-select:none;-webkit-user-select:none;
+  font-size:calc(15px*var(--fs,1));line-height:1.45;user-select:none;-webkit-user-select:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden;
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .screen.on{display:flex}
 h1{font-size:24px;letter-spacing:.32em;font-weight:700;color:var(--acc);text-align:center}
-.sub{color:var(--dim);text-align:center;font-size:12px;letter-spacing:.1em}
-.eyebrow{font-size:10px;letter-spacing:.25em;color:var(--faint);text-transform:uppercase;margin-bottom:6px}
+.sub{color:var(--dim);text-align:center;font-size:calc(14px*var(--fs,1));letter-spacing:.1em}
+.eyebrow{font-size:calc(12px*var(--fs,1));letter-spacing:.25em;color:var(--faint);text-transform:uppercase;margin-bottom:6px}
 button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);
-  border-radius:6px;padding:10px 14px;cursor:pointer}
+  border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;touch-action:manipulation}
+#hud,#controls{touch-action:none}.modal,.screen{touch-action:pan-y}
 button:active{background:var(--line)}
 button.primary{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:700}
 button.ghost{background:transparent}
-#title{align-items:center;justify-content:flex-start;overflow-y:auto;gap:12px;text-align:center;padding:16px}
-#title>*{flex:none}#title>:first-child{margin-top:auto}#title>:last-child{margin-bottom:auto}
-#cut{position:relative;overflow:hidden;width:min(100%,460px);height:clamp(110px,calc(100vh - 620px),297px);height:clamp(110px,calc(100dvh - 620px),297px);flex:none}
-#cut img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+#title{align-items:center;justify-content:flex-start;overflow-y:auto;gap:12px;text-align:center;padding:env(safe-area-inset-top) 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0f0d21,#0f0d21) top/100% env(safe-area-inset-top) no-repeat,var(--bg)}
+#title>*{flex:none}#title>:nth-child(2){margin-top:auto}#title>:last-child{margin-bottom:auto}
+#cut{position:relative;overflow:hidden;width:calc(100% + 32px);max-width:560px;margin:0 -16px;height:clamp(120px,calc(100vh - 436px),min(64.58vw,362px));height:clamp(120px,calc(100dvh - 436px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),min(64.58vw,362px));flex:none}
+#cut img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;image-rendering:pixelated;display:block}
 #cut i{position:absolute;left:50%;bottom:0;width:34%;height:34%;transform:translate(-50%,18%);border-radius:50%;pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(closest-side,rgba(255,80,80,.55),rgba(255,60,70,0));animation:beat 2.4s ease-in-out infinite}
 @keyframes beat{0%,100%{opacity:.15}14%{opacity:.95}28%{opacity:.35}40%{opacity:.8}62%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){#cut i{animation:none;opacity:.4}}
 .mlist .row.pic{display:flex;gap:12px;align-items:center;background:radial-gradient(circle at 58px 50%,rgba(255,214,140,.16),rgba(0,0,0,0) 74px),var(--panel)}
 .mlist .row.pic .bigspr,.mlist .row.pic img{flex:none;margin:0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
-.mlist .row.pic .d{font-size:12px;margin:0}
+.mlist .row.pic .d{font-size:calc(14px*var(--fs,1));margin:0}
 .mlist .row.pic2 .d{display:flex;gap:12px;align-items:center}.mlist .row.pic2 .bigspr{flex:none}
-#title .rune{color:var(--blood);font-size:12px;letter-spacing:.5em}
-#title .tag{max-width:320px;color:var(--dim);font-size:12px}
-#toneRow{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--faint)}
-#toneRow .dot{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);background:var(--panel2)}
-#toneRow .dot.on{background:var(--watch);border-color:var(--watch)}
-#create{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#title .rune{color:var(--blood);font-size:calc(14px*var(--fs,1));letter-spacing:.5em}
+#title .tag{max-width:320px;color:var(--dim);font-size:calc(14px*var(--fs,1))}
+#title h1{font-size:30px;padding-left:.32em;line-height:1.1}
+#title .tag{max-width:340px;color:#a9adbb;font-size:calc(15px*var(--fs,1));line-height:1.5}
+#btnCont{width:100%;max-width:360px;display:flex;gap:14px;align-items:center;text-align:left;padding:10px 14px 10px 10px;border-radius:12px;font-weight:400;line-height:1.35;font-size:calc(14px*var(--fs,1));box-shadow:0 0 22px rgba(224,163,74,.18)}
+#btnCont .who{flex:none;width:72px;height:72px;border-radius:8px;background:radial-gradient(circle at 50% 40%,#3a3140,#15131c 75%);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#btnCont i{display:block;font-style:normal;font-size:calc(12px*var(--fs,1));font-weight:700;letter-spacing:.18em;opacity:.72}
+#btnCont b{display:block;font-size:calc(18px*var(--fs,1));line-height:1.25}
+#btnNew{width:100%;max-width:360px;min-height:52px;border-radius:12px;font-size:calc(17px*var(--fs,1))}
+#btnNew.second{border-color:var(--acc);color:var(--acc);font-size:calc(16px*var(--fs,1));min-height:48px}
+.mlist .row.next{padding:15px 10px}
+#btnHint{font-size:calc(14px*var(--fs,1));color:var(--dim);border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding:6px 14px}
+#homeRow{display:flex;gap:10px;width:100%;max-width:360px}
+#homeRow button{flex:1 1 0;padding:9px 2px 8px;border-radius:12px;font-size:calc(13px*var(--fs,1));line-height:1.2;color:#c9c5b8;display:flex;flex-direction:column;align-items:center;gap:5px}
+#homeRow .bigspr,#homeRow img{width:32px;height:32px;margin:0;image-rendering:pixelated;display:block}
+#metaLine{font-size:calc(13px*var(--fs,1));color:var(--dim)}#metaLine:empty{display:none}#cut::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(transparent,var(--bg))}#buildLine{font-size:calc(12px*var(--fs,1));color:var(--faint)}
+.seg{display:flex;gap:6px;margin-top:9px}.seg button{flex:1 1 0;padding:8px 2px;font-size:calc(14px*var(--fs,1));line-height:1.2}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#1a1206;font-weight:700}
+#create{padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
 #create .head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
-#create .head h2{font-size:13px;letter-spacing:.3em;color:var(--acc)}
-#create .head .step{font-size:11px;color:var(--faint)}
+#create .head h2{font-size:calc(15px*var(--fs,1));letter-spacing:.3em;color:var(--acc)}
+#create .head .step{font-size:calc(13px*var(--fs,1));color:var(--faint)}
 .pickerwrap{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:0}
 .cardlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0;
   -webkit-overflow-scrolling:touch;padding-bottom:4px}
 .card{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);position:relative;transition:border-color .12s,box-shadow .12s}
 .card.sel{border-color:var(--acc);background:var(--panel2);box-shadow:0 0 0 1px var(--acc),0 0 16px rgba(216,178,90,.25)}
 .card.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc);border-radius:8px 0 0 8px}
-.card .rsp{float:left;margin-right:8px}
+.card{display:grid;grid-template-columns:48px 1fr;column-gap:10px}.card .rsp{grid-row:1/4}.card .nm,.card .statline,.card>.abil{grid-column:2}.card>.mb{grid-column:1/3}
+.card .mo,.card .mb{display:none}.card.sel .mo{display:inline}.card.sel .mb{display:block}
 .bigspr{image-rendering:pixelated;background-repeat:no-repeat;margin:0 auto}
 .pcSpr{filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
 .eqchips{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .eqchips .bigspr{margin:0;border:1px solid var(--line);border-radius:6px;background-color:rgba(255,255,255,.04);padding:2px}
-.seclab{font-size:10px;letter-spacing:.2em;color:var(--faint);margin:10px 2px 2px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.seclab{font-size:calc(12px*var(--fs,1));letter-spacing:.2em;color:var(--faint);margin:10px 2px 2px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .stg{display:flex;align-items:center;gap:8px;margin:5px 0}
-.stg .sn{width:34px;font-size:12px;letter-spacing:.1em;color:var(--dim)}
+.stg .sn{width:34px;font-size:calc(14px*var(--fs,1));letter-spacing:.1em;color:var(--dim)}
 .stg .sbar{flex:1;height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;overflow:hidden}
 .stg .sfill{height:100%;background:linear-gradient(90deg,var(--acc),#e8cf8a)}
-.stg .sv{width:30px;text-align:right;font-size:16px;font-weight:700}
-.stg .sm{width:92px;font-size:11px;color:var(--dim);text-align:right;line-height:1.5}
+.stg .sv{width:30px;text-align:right;font-size:calc(17px*var(--fs,1));font-weight:700}
+.stg .sm{width:92px;font-size:calc(13px*var(--fs,1));color:var(--dim);text-align:right;line-height:1.5}
 .stg .sm .up{color:var(--up);font-weight:700} .stg .sm .dn{color:var(--dn);font-weight:700}
 @keyframes rollflash{0%{background:rgba(216,178,90,.22)}100%{background:transparent}}
 .flash{animation:rollflash .5s ease-out;border-radius:8px}
 .card .nm{display:flex;justify-content:space-between;align-items:baseline}
-.card .nm b{font-size:14px;letter-spacing:.05em}
-.card .xr{font-size:11px;color:var(--gold)}
+.card .nm b{font-size:calc(15px*var(--fs,1));letter-spacing:.05em}
+.card .xr{font-size:calc(13px*var(--fs,1));color:var(--gold)}
 .card .xr.cheap{color:var(--moss)} .card .xr.dear{color:var(--blood)}
-.statline{display:flex;gap:8px;font-size:11px;color:var(--dim);margin-top:3px;flex-wrap:wrap}
+.statline{display:flex;gap:8px;font-size:calc(13px*var(--fs,1));color:var(--dim);margin-top:3px;flex-wrap:wrap}
 .statline .up{color:var(--up);font-weight:700} .statline .dn{color:var(--dn);font-weight:700}
-.abil{font-size:11px;color:var(--arcane);margin-top:3px}
-.blurb{font-size:11px;color:var(--faint);margin-top:3px;font-style:italic}
+.abil{font-size:calc(13px*var(--fs,1));color:var(--arcane);margin-top:3px}
+.blurb{font-size:calc(13px*var(--fs,1));color:var(--faint);margin-top:3px;font-style:italic}
 .navrow{display:flex;gap:8px}
 .navrow button{flex:1}
-#sheet{padding:12px;overflow-y:auto}
-#sheet table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+#sheet{padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+.shbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}.shbody>*{flex:none}
+#sheet table{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs,1));margin:8px 0}
 #sheet td,#sheet th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
-#sheet th{color:var(--faint);font-weight:400;font-size:10px;letter-spacing:.15em;text-transform:uppercase}
+#sheet th{color:var(--faint);font-weight:400;font-size:calc(12px*var(--fs,1));letter-spacing:.15em;text-transform:uppercase}
 #sheet td.num{text-align:right}
-.pricebox{border:1px dashed var(--gold);border-radius:8px;padding:8px 10px;margin:10px 0;font-size:12px}
+.pricebox{border:1px dashed var(--gold);border-radius:8px;padding:8px 10px;margin:10px 0;font-size:calc(14px*var(--fs,1))}
 .pricebox b{color:var(--gold)}
-#game{background:#000}
-#hud{padding:5px 10px 4px;background:var(--panel);border-bottom:1px solid var(--line);font-size:11px}
-#hudTop{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#hud .bar{display:flex;align-items:center;gap:5px}
-#hud .bar .track{width:64px;height:8px;background:#000;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+#game{background:#000;padding:0}
+#hud{padding:5px 10px 5px;background:var(--panel);border-bottom:1px solid var(--line);font-size:calc(13px*var(--fs,1))}
+#hudTop{display:flex;gap:8px;align-items:center}
+#hud .bar{position:relative;flex:1.3 1 0;min-width:0;height:26px;border-radius:7px;overflow:hidden;background:#000;border:1px solid var(--line)}
+#hud .bar.sp,#hud .bar.body{flex:1 1 0}
+#hud .bar .track{position:absolute;inset:0}
+#hud .bar .num{position:relative;display:block;text-align:center;line-height:24px;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000}
+#hud .bar.low{border-color:#ff6a5a;animation:low 1.2s ease-in-out infinite}@keyframes low{50%{box-shadow:inset 0 0 0 2px #ff6a5a}}
+#menuBtn{flex:none;width:44px;min-height:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+#stat{position:absolute;left:6px;top:6px;right:150px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none;z-index:2}
+#stat span.s{background:rgba(10,12,18,.86);border:1px solid var(--line);border-radius:5px;padding:2px 7px;font-size:calc(12px*var(--fs,1));line-height:1.35;color:#d9d4c4}
+#where{position:absolute;right:8px;top:6px;text-align:right;pointer-events:none;font-size:calc(12px*var(--fs,1));line-height:1.4;color:#b9bcc8;text-shadow:0 1px 2px #000,0 0 4px #000;z-index:2}
+#stat span.good{color:#a4e69a;border-color:#37513a}#stat span.bad{color:#ff9a8c;border-color:#6b2f2a}
 #hud .bar .fill{height:100%;background:var(--blood)}
 #hud .bar.sp .fill{background:var(--arcane)}
 #hud .bar.body .fill{background:var(--moss)}
-.df-note{color:var(--moss);font-size:11px;font-weight:400}
+.df-note{color:var(--moss);font-size:calc(13px*var(--fs,1));font-weight:400}
 #hud .dep{color:var(--acc);margin-left:auto}
-#hudPools{display:flex;gap:8px;margin-top:3px;font-size:10px;color:var(--dim);flex-wrap:wrap;align-items:center}
-.chip{border:1px solid var(--line);border-radius:4px;padding:3px 7px}
+#hudPools{display:flex;gap:4px 7px;margin-top:5px;font-size:calc(12px*var(--fs,1));color:#aeb1bd;flex-wrap:wrap;align-items:center}
+#hudPools{isolation:isolate}#hudPools>span{position:relative}#hudPools>span::after{content:"";position:absolute;inset:-8px -3px -9px;z-index:-1}
+#menuBtn{position:relative}#menuBtn::after{content:"";position:absolute;inset:-6px -8px -3px -4px}
+.chip{border:1px solid var(--line);border-radius:6px;padding:4px 7px}
 .chip.orig{border-color:var(--acc)}
 .chip.offer{border-color:var(--watch);color:var(--watch)}
 #unb{color:var(--gold)}
@@ -109,61 +141,73 @@ button.ghost{background:transparent}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #vignette{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.55) 100%)}
-#log{position:absolute;left:8px;right:8px;bottom:6px;pointer-events:none;font-size:12px;line-height:1.4;
+#log{position:absolute;left:0;right:0;bottom:0;padding:30px 10px 7px;max-height:calc(9.8em + 7px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:linear-gradient(transparent,rgba(0,0,0,.8) 46%);pointer-events:none;font-size:calc(14px*var(--fs,1));line-height:1.4;
   text-shadow:0 1px 3px #000}
-#log .m{opacity:.95}#log .m.old{opacity:.55}#log .m.older{opacity:.3}
+#log .m{flex:none}#log .m.old{opacity:.62}#log .m.older{opacity:.4}/* whole lines only: seven, five on a lower screen, four on the lowest */@media (max-height:700px){#log{max-height:calc(7em + 7px)}}@media (max-height:600px){#log{max-height:calc(5.6em + 7px)}#log .m:nth-last-child(n+3){display:none}}
 .mg-hit{color:var(--ink)} .mg-dmg{color:var(--blood)} .mg-good{color:var(--moss)}
 .mg-mag{color:var(--arcane)} .mg-gold{color:var(--gold)} .mg-sys{color:var(--dim)}
 .mg-watch{color:var(--watch)} .mg-shard{color:var(--shard)} .mg-tell{color:#f2dfae}
-#toasts{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;
+#toasts{position:absolute;top:34px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;
   gap:5px;align-items:center;pointer-events:none;max-width:92%}
 .toast{background:rgba(10,12,18,.92);border:1px solid var(--watch);color:var(--watch);border-radius:6px;
-  padding:6px 12px;font-size:12px;text-align:center;animation:tfade 3.2s forwards}
+  padding:6px 12px;font-size:calc(14px*var(--fs,1));text-align:center;animation:tfade 3.2s forwards}
 .toast.shard{border-color:var(--shard);color:var(--shard)}
 .toast.ach{border-color:var(--gold);color:var(--gold)}
 .toast.tell{border-color:#6b6046;color:#f2dfae}
 @keyframes tfade{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
-.dmgf{position:absolute;pointer-events:none;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000;animation:dfl .7s forwards}
+.dmgf{position:absolute;pointer-events:none;font-weight:700;font-size:calc(15px*var(--fs,1));text-shadow:0 1px 3px #000;animation:dfl .7s forwards}
 @keyframes dfl{0%{opacity:0;transform:translate(-50%,-40%)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-170%)}}
-.df-hit{color:var(--ink)} .df-dmg{color:var(--blood)} .df-crit{color:var(--gold);font-size:17px}
-#controls{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
-  padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
-#verbs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:1;max-width:210px}
-#verbs button{padding:11px 4px;font-size:11px;letter-spacing:.03em}
+.df-hit{color:var(--ink)} .df-dmg{color:var(--blood)} .df-crit{color:var(--gold);font-size:calc(17px*var(--fs,1))}
+#controls{display:flex;align-items:stretch;justify-content:space-between;gap:10px;
+  padding:8px 10px max(8px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel);border-top:1px solid var(--line)}
+#verbs{display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:1fr;gap:6px;flex:1;max-width:260px}
+#verbs button{padding:4px 2px;font-size:calc(13px*var(--fs,1));line-height:1.2}
 #verbs button.ctx{grid-column:1 / -1;border-color:var(--acc);color:var(--acc)}
 #verbs.two button.ctx{grid-column:1 / 3}
 #vTrick{border-color:var(--gold);color:var(--gold)}
 #verbs button:disabled,#verbs button.off{opacity:.35}
 #vPower{border-color:var(--shard);color:var(--shard)}
-#dpad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:4px}
-#dpad button{padding:0;font-size:16px;color:var(--dim);border-radius:8px}
-#dpad button.mid{color:var(--faint);font-size:11px}
-.modal{position:fixed;inset:0;background:rgba(5,6,9,.88);display:none;flex-direction:column;
+#dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,50px);gap:5px}
+#dpad button{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;padding:0;color:#d8d2c0;border-radius:10px;display:flex;align-items:center;justify-content:center}
+#dpad button.mid{color:var(--dim);font-size:calc(12px*var(--fs,1))}
+.modal{position:fixed;inset:0;background:rgba(7,8,12,.985);display:none;flex-direction:column;
   padding:calc(14px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));z-index:50}
-#mClose{min-height:44px;min-width:88px;padding:10px 18px;font-size:14px}
-#mClose2{margin-top:8px;width:100%;min-height:48px;font-size:14px;letter-spacing:.15em;
+#mClose{min-height:44px;min-width:88px;padding:10px 18px;font-size:calc(15px*var(--fs,1))}
+#mClose2{margin-top:8px;width:100%;min-height:48px;font-size:calc(15px*var(--fs,1));letter-spacing:.15em;
   border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink)}
-#hud{padding-top:calc(4px + env(safe-area-inset-top))}
+#hud{padding-top:calc(5px + env(safe-area-inset-top))}
 .modal.on{display:flex}
 .modal .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.modal .mhead h3{font-size:13px;letter-spacing:.25em;color:var(--acc)}
+.modal .mhead h3{font-size:calc(15px*var(--fs,1));letter-spacing:.25em;color:var(--acc)}
 .mlist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px}
-.mlist .row{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--panel);font-size:13px}
-.mlist .row .d{font-size:11px;color:var(--dim);margin-top:2px}
+.mlist .row{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--panel);font-size:calc(15px*var(--fs,1))}
+.mlist .row .d{font-size:calc(13px*var(--fs,1));color:var(--dim);margin-top:2px}
 .mlist .row.eq{border-color:var(--moss)}
 .mlist .row.dis{opacity:.4}
 .mlist .row.pickable{border-color:var(--watch)}
 .mlist .row.shardrow{border-color:var(--shard)}
 .dollbox{border:1px solid var(--line);border-radius:8px;padding:8px 6px 6px;background:var(--panel);text-align:center}
-.mlist textarea{width:100%;min-height:140px;background:#000;color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:10px;padding:6px}
+.mlist textarea{display:block;width:100%;height:96px;margin-top:9px;background:#000;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:calc(16px*var(--fs,1));line-height:1.3;padding:8px;user-select:text;-webkit-user-select:text;touch-action:auto}
+button.wide{display:block;width:100%;margin-top:9px;font-size:calc(15px*var(--fs,1))}button.done{border-color:var(--moss);color:var(--up)}.mlist .d.bad{color:var(--dn)}.mlist .d.bad:empty{display:none}
 .actrow{display:flex;gap:6px;margin-top:8px}
-.actrow button{flex:1;font-size:12px;padding:9px 4px}
-#end{align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;gap:10px;padding:20px;background:var(--bg);z-index:40}
+.dollbox.who{display:flex;gap:10px;align-items:center;text-align:left;padding:6px 10px 8px 4px}
+.who .pf{flex:none;width:92px;display:flex;justify-content:center}.who .pf svg{width:88px;height:auto}
+.who .wt{flex:1;min-width:0;font-size:calc(15px*var(--fs,1))}.who .st{display:flex;flex-wrap:wrap;gap:0 9px;font-size:calc(14px*var(--fs,1));color:var(--dim);margin-top:2px}.who .st b{color:var(--ink)}.who .d{font-size:calc(13px*var(--fs,1));color:var(--dim)}
+.tip{font-size:calc(13px*var(--fs,1));color:var(--dim);margin:2px 2px 0}
+.mlist .row.it{padding:0}
+.ih{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 5px 4px 8px;cursor:pointer}
+.ih .ic{flex:none;width:38px;display:grid;place-items:center}.ih .ic .bigspr{margin:0}
+.ih .nm{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}
+.ih button{flex:none;min-width:74px;max-width:42%;font-size:calc(15px*var(--fs,1));padding:8px 10px}
+.ix{display:none;padding:0 9px 9px}.row.it.open .ix{display:block}.row.it.open{border-color:var(--acc)}
+.mlist .ix .d{font-size:calc(14px*var(--fs,1));color:var(--ink);opacity:.85;margin-top:3px}
+.actrow button{flex:1;font-size:calc(14px*var(--fs,1));padding:9px 4px}
+#end{align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;gap:10px;padding:20px;border:solid var(--bg);border-width:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--bg);z-index:40}
 #end>*{flex:none}#end>:first-child{margin-top:auto}#end>:last-child{margin-bottom:auto}
-#end .tale{max-width:430px;font-size:13px;line-height:1.55;color:var(--ink)} #end .tale.low{font-size:12px;color:#b9b39f}
+#end .tale{max-width:430px;font-size:calc(15px*var(--fs,1));line-height:1.55;color:var(--ink)} #end .tale.low{font-size:calc(14px*var(--fs,1));color:#b9b39f}
 #end h2{font-size:20px;letter-spacing:.3em}
 #end.dead h2{color:var(--blood)} #end.won h2{color:var(--gold)}
-#end .stats{font-size:12px;color:var(--dim);line-height:1.9}
+#end .stats{font-size:calc(14px*var(--fs,1));color:var(--dim);line-height:1.9}
 #end .stats b{color:var(--ink)}
 </style>
 </head>
@@ -174,16 +218,17 @@ button.ghost{background:transparent}
   <div class="rune" id="rune">* * *</div>
   <h1>UNDERHALLS</h1>
   <div class="sub">THE VEIN BELOW</div>
-  <div class="tag">A mining colony dug into something alive at a thousand feet. Four years ago the Company closed the mine with the miners still inside. Somebody has to go down and tell them.</div>
-  <button class="primary" id="btnCont" style="min-width:210px;display:none">Continue the descent</button>
-  <button class="primary" id="btnNew" style="min-width:210px">Roll a character</button>
-  <button class="ghost" id="btnHelp" style="min-width:210px;color:var(--dim)">How to play</button>
-  <button class="ghost" id="btnSlots" style="min-width:210px;color:var(--faint);font-size:12px">Save slots</button>
-  <button class="ghost" id="btnBoard" style="min-width:210px;color:var(--faint);font-size:12px">The Record</button>
-  <button class="ghost" id="btnSaveCode" style="min-width:210px;color:var(--faint);font-size:12px">Save code</button>
-  <div id="toneRow"><span>Watcher</span><span id="toneDots"></span><span id="toneLbl"></span></div>
-  <div id="metaLine" style="font-size:10px;color:var(--faint)"></div>
-  <div id="buildLine" style="font-size:10px;color:var(--faint);opacity:.7;margin-top:4px"></div>
+  <div class="tag" id="tag">A mining colony dug into something alive at a thousand feet. Four years ago the Company closed the mine with the miners still inside. Somebody has to go down and tell them.</div>
+  <button class="primary" id="btnCont" style="display:none"></button>
+  <button class="primary" id="btnNew">New character</button>
+  <div id="homeRow">
+    <button id="btnHelp"><span id="icHelp"></span>How to play</button>
+    <button id="btnBoard"><span id="icBoard"></span>Past runs</button>
+    <button id="btnSet"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEJElEQVR42uVXz28bRRT+dj3e3vfgCwo0UZGs9AZS+Q+4c+XUW9UDNuFCEIdgIdQKJMCGqGpVRblAVXqIaFKCQD0UVaBaZLGR1vIqxkmrhB8u2iJ7102qNyyH9Yxn17u2kyIuzMmenTffm/e+970Z4P8+tOMammYuUP+7bkf7z7w2zVzwcKcaPNypBp32veDrtZUg7tC0Qz/qSdXhbLfRaLbQaLaObDuVA6aZC+5sriZuFAQBiDiIcxBxMV1QbS8sFSY6oY0Dd7Y28Kf7CL7Xx8uvnJPfmj+uo9FsDcAJnDg8v4/zb7wn19y6sYxGswXP76N08XIqR/RJ4Jw4Gk4YYmdrIxGcOAdjGdxev4oP3l0AABmdLGNYXDibGgktLeyMZcLNiUCc47mZZ+Bst0HEYRhZEOeR70Qc3Z4HIsLcyWfRcFqR757Xx8eXPh+JhJYWgW/WLqPhtDCfPxWehgiGYcgNuQKozgtHBLhVt0HE8dW3P8B1O0UAlak5IMLubLcliNx8kAKK/TaMLDjn6HY9WHUbNzfvCp0oKttXpiZhGrhVsyPA8/lTMjKGkR2s9+H5Pj698kXcAekEG1ciotR0fRT8kyvXI2uXFs8hyxiICAeHhzCyoRMpGpEcAZWpgu2CcL2uFwGPn8g0c+XFhbNgjA2JqkRh9bONRNnW4iEXJxelZhhZSbg0cNWJleXS0HFBSM4xd3IGRBxW3cbaxh3pBEuSV5VYGV2XbCfO07IlQloWtge9J5KQRFweKJ4SPV1eaVjHgu1EY/MJQJZiaD+0G85HZTsSAatuh54Sx+kBq3WuwzAMHBx6qnEieKiAocMnBikQ4FYt1IMg+FtdXkgl4aUP3wZjmUgJ0kDzB9oeERXTzAWV999Eo9kC5zysAj7kjtPaV0lYnKQDBdPMlW+vX5WE6g6qIGw8Pi5+tBoNhQIuqkAFTyMuG0OqslWzwVgGuq7DMLI47D0BEYExhpXlUoQvcfAhbziO3Y4B4MtrFTSclsypSEWUWDQC3u35sGo2ftn9/ehSbJq54NaN5bB8lK4malucutvzo4SLzRNxzM3O4Ke6je++/3m6ZiRuMoxlIi3XqtuYzz8/4ghXGpKIjlWzld5AkrxVqznSjkcuJK7b0d4qVeD5/Qj4zc278HwfVt1Gt+ej2/PQ63nytyCcCPvc7IwE332wJ8BHiJhJSsHjx36putV858yLpwFNw/6vf2C7vYfqlo2d+79hPj8LTdNG6txp7ePRXx4A4IShA9Cw+2AP7fsdFfwlAPemeheYZi54/fyr4iZTVDX/wtJrUl6TSs00c+UzL+RTTy64MPZW7LodLQ4+VDyeJK8RsZkEPvE+EGudhTTZjsmrBHHdTiXBtvI0T7OC2CDhaVYc1yNU23/lbRjbeGKTOvbTbIpReRrrfwB4lD5RMBWZ9QAAAABJRU5ErkJggg==">Settings</button>
+  </div>
+  <button id="btnHint" class="ghost" style="display:none">Put it on your Home Screen</button>
+  <div id="metaLine"></div>
+  <div id="buildLine"></div>
 </div>
 
 <div id="create" class="screen">
@@ -205,6 +250,8 @@ button.ghost{background:transparent}
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="vignette"></div>
+    <div id="stat"></div>
+    <div id="where"></div>
     <div id="toasts"></div>
     <div id="log"></div>
   </div>
@@ -398,7 +445,7 @@ function issueOf(c){return c&&ISSUE.find(k=>k.id===c.id&&k.at<=onBooks())||null}
 function issueName(c){const k=issueOf(c);return k?k.n+(k.id==="trade"?" ("+POOLS[c.cls].n+")":""):"none"}
 function booksLine(){
   const k=nextIssue();
-  return num(onBooks())+" XP on the Company's books"+(k?" · "+k.n+" at "+num(k.at):"");
+  return num(onBooks())+" XP on the Company's books"+(k?". At "+num(k.at)+" a new character can have "+k.n[0].toLowerCase()+k.n.slice(1):"");
 }
 function giveIssue(p,c){
   const k=issueOf(c);if(!k)return;
@@ -429,7 +476,8 @@ function openTrade(set){
 }
 function refreshMeta(){
   const e2=el("metaLine");if(!e2)return;
-  e2.textContent=META.tries?("Attempts "+META.tries+" · Deepest "+META.deep+" ft · Wins "+META.wins.reduce((a,b)=>a+b,0)+(onBooks()?" · "+num(onBooks())+" XP banked":"")):"";
+  const w=META.wins.reduce((a,b)=>a+b,0);
+  e2.textContent=META.tries?META.tries+(META.tries>1?" runs":" run")+" · deepest floor "+Math.round(META.deep/50)+" · "+(w?w+(w>1?" wins":" win"):"no win yet"):"";
 }
 /* ============ races ============ */
 const RACES=[
@@ -458,10 +506,10 @@ const RACES=[
  abtx:"Pays a fifth less at every Company Store.",
  blurb:"Your parents owed the Company money when you were born, so you belong to the Company. There is a badge under the skin of your arm."},
 {id:"drakeling",name:"Drakeling",mods:[1,1,-1,0,1],hd:10,xp:130,infra:3,ab:{rFire:1},
- abtx:"Fire does half damage. There is an ache between the shoulders that gets worse as you grow.",
+ abtx:"Fire does half damage to you. There is an ache between the shoulders that gets worse as you grow.",
  blurb:"Sold to the Company as a lizardman, to carry water."},
 {id:"ettin",name:"Ettin",mods:[3,-2,-1,-2,2],hd:11,hp0:10,xp:175,infra:2,ab:{two:1},
-  abtx:"Two heads, and each of them is saved once. The first thing that should kill you does not, and neither does the second, and you get a power each time, of two different kinds. You are never quiet: creatures notice you from 11 tiles off instead of 8, and stealth does nothing for you.",
+  abtx:"Two heads, so you survive death twice. You get a power each time, of two different kinds. You are never quiet: creatures notice you from 11 tiles off instead of 8, and stealth does nothing for you.",
   blurb:"Two heads and one pair of hands, so the Company pays you one wage."},
  {id:"revenant",name:"Revenant",mods:[1,0,1,0,-2],hd:9,xp:105,infra:4,ab:{rPois:1,noBlind:1,seeInv:1,rFrost:1},
  abtx:"Immune to poison and blindness. Sees invisible things. Frost does half damage. Heals at half the usual speed.",
@@ -510,17 +558,17 @@ function spellTx(k){return (k==="fball"&&fireReach()>1?"{} fire, to everything w
 const ORIGINS=[
 {id:"warrior",name:"Warrior",mods:[3,0,0,1,2],hdb:0,hp0:22,xp:170,stat:-1,book:[],
  kit:{w:"long_sword",a:"hard_leather"},hitb:2,
- abtx:"The easiest class to start with: the most health, and a second attack from level 5. Magic gets through to you more often than to the others, and from floor 9 down there is a lot of it.",
+ abtx:"The easiest class to start with: the most health, and a second attack from level 5. You resist magic less often than the others do, and from floor 9 down there is a lot of it.",
  blurb:"The sword is from your nine years as a soldier."},
 {id:"mage",name:"Mage",mods:[-2,3,0,1,-1],hdb:1,xp:125,stat:1,
  book:[["mm",1],["phase",3],["frost",5],["det",7],["haste",10],["fball",12],["tele",15],["mirror",19]],
  kit:{w:"dagger",a:"robe"},hitb:0,
- abtx:"You choose nine arcane spells out of fourteen. Very little health to begin with, and the hardest class to start with. From level 9 your spells grow faster than anyone else's, and from level 16 your Fire Ball fills a room.",
+ abtx:"Over time you choose nine of the fourteen arcane spells. Very little health to begin with, and the hardest class to start with. From level 9 your spells grow faster than anyone else's, and from level 16 your Fire Ball fills a room.",
  blurb:"Most mages die on floor 3. The ones who get further can set fire to a whole room."},
 {id:"priest",name:"Priest",mods:[0,-1,3,-1,1],hdb:2,xp:110,stat:2,
  book:[["clw",1],["bless",3],["det",5],["orb",7],["csw",9],["shield",11],["heal",15]],
  kit:{w:"mace",a:"soft_leather"},hitb:1,edged:1,
- abtx:"You choose eight prayers out of eleven. From level 9 your Orb of Draining grows nearly as fast as a Mage's spells. −3 to hit with edged weapons.",
+ abtx:"Over time you choose eight of the eleven prayers. From level 9 your Orb of Draining grows nearly as fast as a Mage's spells. −3 to hit with edged weapons.",
  blurb:"You were taught to pray out loud and to use a mace."},
 {id:"rogue",name:"Rogue",mods:[-1,1,0,3,1],hdb:0,xp:110,stat:1,
  book:[["det",8],["phase",12]],
@@ -1587,7 +1635,7 @@ const TAKES={halfelf:["Thinker","Mover"],dwarf:["Shaker","Breaker"],hobbit:["Str
  ghul:["Changer","Master"],foreclosed:["Master","Trump"],drakeling:["Blaster","Changer"],revenant:["Breaker","Stranger"],vacancy:["Changer","Breaker"],ring:["Master","Trump"],auditor:["Thinker","Stranger"]};
 /* no kind suits these two better than another */
 const RACE_ANY={human:2,ettin:-2};
-function takesTo(id){const T=TAKES[id],a=RACE_ANY[id];return a?"Any power is "+Math.abs(a)+(a<0?" weaker":" stronger")+" in your hands.":T?"If the power you get is a "+T.join(" or a ")+", it is 4 stronger, costs nothing, and comes back in three quarters of the time.":""}
+function takesTo(id){const T=TAKES[id],a=RACE_ANY[id];return a?(a<0?"The powers you get are ":"The power you get is ")+Math.abs(a)+(a<0?" weaker":" stronger")+" than usual, whatever the kind.":T?"If the power you get is a "+T.join(" or a ")+", it is 4 stronger, costs nothing, and comes back in three quarters of the time.":""}
 /* what is still to come. The Drakeling and the Revenant find out for themselves */
 const GROWS={highelf:"any power you have is 4 stronger, and you get 15 SP, +1 speed and +12% saves",hobbit:"any power you have is 3 stronger, you are much quieter, you get 10 more health, and one creature in five that you hit from hiding never sees who did it",gnome:"any power you have is 3 stronger and comes back 3 turns sooner, and you get +8% saves",halfelf:"you get +2 to hit, +3 damage, +1 speed and +6% saves",halftroll:"you get 12 more health and +1 damage, and heal faster still"};
 function growsTx(id){const E=EVOS[id];return E&&GROWS[id]?"Once you have reached level "+E.lvl+" and floor "+E.dep+", "+GROWS[id]+".":""}
@@ -1710,7 +1758,7 @@ function gild(it,depth){
   else if(it.t==="crown"){add("critc",4+2*si);add("save",3);if(casts){add("spb",4+3*si);add("blast",1+si)}else add("mhp",6+6*si)}
   it.gilt=1;return it;
 }
-const BUILD="v26 · 28 Dec";
+const BUILD="v27 · 28 Dec";
 const INVMAX=30;
 /* ============ items ============ */
 const WEAPONS={
@@ -1994,25 +2042,6 @@ const AFFIX_TX={
  "of Keeping":"Resist disenchantment. Your gear's plusses cannot be corroded away.",
  "of Free Action":"Immune to being stunned, grappled, or knocked down."
 };
-function affixModal(it){
-  openModal("EXAMINE",openInv);
-  const L=el("mList");
-  const d=(it.t==="wep"?WEAPONS:it.t==="bow"?BOWS:it.t==="arm"?ARMORS:it.t==="shl"?SHIELDS:null);
-  const base=d?d.n:(it.t==="ring"?"a ring":it.t==="crown"?"a circlet":"an item");
-  const hd=document.createElement("div");hd.className="row";
-  let head="<b>"+itemName(it)+"</b>";
-  if(it.t==="wep"&&d&&d.d)head+='<div class="d">Base '+d.d[0]+"d"+d.d[1]+" damage"+(it.b?", enchanted +"+it.b:"")+".</div>";
-  else if((it.t==="arm"||it.t==="shl")&&d&&typeof d.ac==="number")head+='<div class="d">Base AC '+d.ac+(it.b?", enchanted +"+it.b:"")+".</div>";
-  else if(it.b)head+='<div class="d">Enchanted +'+it.b+".</div>";
-  hd.innerHTML=head;L.appendChild(hd);
-  if(it.pre!==undefined){const pn=PREFIX[it.pre].n;mrow(L,pn,AFFIX_TX[pn]||skillLine(PREFIX[it.pre].b));}
-  if(it.suf!==undefined&&SUFFIX[it.suf]){
-    if(it.sufKnown){const sn=SUFFIX[it.suf].n;mrow(L,sn,AFFIX_TX[sn]||"An effect you have identified.");}
-    else mrow(L,"Unidentified mark",it.t==="arm"||it.t==="shl"?"It feels warm. Take a hit while wearing it to learn what it is.":"It hums. Land a blow with it to learn what it is.");
-  }
-  if(it.b)mrow(L,"Enchantment","+"+it.b+(it.t==="wep"||it.t==="bow"?" to hit and damage.":" to armor class."));
-  if(it.pre===undefined&&it.suf===undefined&&!it.b)mrow(L,"Plain","It has no marks on it and no enchantment.");
-}
 function openItemModal(it,back){
   openModal("PROVENANCE",back||openInv);
   const L=el("mList");
@@ -2137,7 +2166,7 @@ function itemName(it){
   if(it.t==="note")return'"'+(it.tx?it.tx.t:NOTES[it.id].t)+'" (paper)';
   if(it.t==="ammo")return"ammunition ("+it.v+" rds)";
   if(it.t==="dev")return DEVICES[it.k].n+" ["+it.ch+"]";
-  if(it.t==="gem")return"rough gem ("+it.v+"g)";
+  if(it.t==="gem")return"rough gem ("+it.v+" gold)";
   if(it.t==="crate")return["Tin","Bronze","Silver","Gold","Vein-Touched"][it.tier]+" crate";
   return"?";
 }
@@ -2662,7 +2691,7 @@ function recordBoard(won,cause){
 }
 const ENDN={strike:"Lights Out",bargain:"Returned",listen:"Good Company",roster:"Paid in Full",walkout:"The Walkout"};
 function openBoard(){
-  openModal("THE RECORD OF DESCENTS");
+  openModal("PAST RUNS");
   const L=el("mList");
   let b=[];try{b=JSON.parse(lsGet("uh2board")||"[]")}catch(e){}
   if(!b.length){mrow(L,"Nobody has gone down yet","Your ten best descents will be kept here.");return}
@@ -2723,7 +2752,7 @@ function newGame(race,org,rolls,issue){
   shuffleLooks();
   announce("New file: "+p.name+(isRing()?", last worn by ":", formerly ")+p.bg.n+".","watch");
   announce("Outstanding: "+p.bg.debt,"watch");
-  announce("Origin: "+org.name+". Powers: none so far.","watch");
+  announce("Class: "+org.name+". Powers: none so far.","watch");
   giveIssue(p,issue);
   genLevel(1,true);
   msg("You climb down into the Underhalls. The ladder is wet and two rungs are gone.","mg-sys");
@@ -3272,7 +3301,7 @@ function genLevel(depth,first){
   if(!G.ambient[si]){G.ambient[si]=1;
     tell(S.n+".","tell",true);if(!(META.areas=META.areas||{})[si]){META.areas[si]=1;saveMeta();areaCard(si)}msg(pick(S.amb),"mg-tell");
     msg(AREA[si][0]+". "+AREA[si][1],"mg-sys");
-    if(si&&depth<21)if(si<3)msg("From here down, the creatures get "+(si===1?"a little tougher on every floor.":"a lot tougher on every floor, and some of them have spell books."),"mg-sys");
+    if(si&&depth<21)if(si<3)msg("From here down, the creatures get "+(si===1?"a little tougher on every floor.":"a lot tougher on every floor, and some of them cast spells."),"mg-sys");
     if(si===2&&TONE===0)msg("[You have turned us off. We can still write.]","mg-watch")}
   if(behv("veinSense"))for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(G.map[y][x]===T_VEIN)G.seen[y][x]=true;
   if(behv("beacon")){
@@ -3651,7 +3680,7 @@ function stepOn(x,y){
 function openGate(){
   const H=HOARDS[G.fx.gate]||HOARDS.payroll;
   choiceModal(H.n+" · A STRONGROOM DOOR",[
-    {label:"Go through",desc:"One big strongroom, and no way back to this floor. Its guards come from two to four floors further down. Most are asleep. A bell goes every "+BELL+" turns, and each time some of them get up. The stairs down are beside the way in. At the far end are three named things: you may take one. Have two of them on by the time you get to floor 20.",fn:()=>enterHoard(G.fx.gate)},
+    {label:"Go through",desc:"One big strongroom, and no way back to this floor. Its guards come from two to four floors further down. Most are asleep. A bell rings every "+BELL+" turns, and each time some of them get up. The stairs down are beside the way in. At the far end are three named things: you may take one. Have two of them on by the time you get to floor 20.",fn:()=>enterHoard(G.fx.gate)},
     {label:"Not now",desc:"It will still be here later."+(totalUnbanked()>=200?" You are carrying "+totalUnbanked()+" XP you have not banked.":""),fn:()=>closeModal()}],["gate","Through the keyhole you can see a big bell, and a great many things asleep."]);
 }
 function enterHoard(k){
@@ -3908,10 +3937,12 @@ function msg(text,cls){
   if(G.msgs.length>140)G.msgs.shift();
   renderLog();
 }
+let LOGTOP=null; // the newest line when you last touched something
+for(const k of["pointerdown","keydown"])document.addEventListener(k,()=>{LOGTOP=G?G.msgs[G.msgs.length-1]:null},true);
 function renderLog(){
-  const box=el("log");const m=G.msgs.slice(-3),red=G.p&&G.mons&&redacting();
+  const box=el("log");const m=G.msgs.slice(-3),red=G.p&&G.mons&&redacting(),top=G.msgs.lastIndexOf(LOGTOP);
   box.innerHTML=m.map((x,i)=>{
-    const age=i===m.length-1?"":i===m.length-2?"old":"older";
+    const age=i===m.length-1||G.msgs.length-m.length+i>top?"":i===m.length-2?"old":"older";
     return'<div class="m '+age+' '+x.cls+'">'+(red?blackout(x.text):x.text)+'</div>';
   }).join("");
 }
@@ -4536,7 +4567,7 @@ function deepTurn(){
   if(G.fx!==F||G.over)return;
   tieTick();if(G.over)return;
   G._waited=false;G.waitStreak=0;G.ktt=0;
-  if(p.turn%20===0)saveGame();
+  saveSoon();
   fov();renderAll();fileTurn();
 }
 function deepSight(){
@@ -4590,9 +4621,7 @@ function deepChip(){
 function openDeepCamp(){
   const k=deepK(),opts=[
     {label:"The rules of this floor",desc:BELOW[k].l,fn:()=>floorCard(k)},
-    {label:"Save slots",desc:"Save this game in one of ten slots, or load another.",fn:openSlots},
-    {label:"Your file",desc:"Your numbers, resistances, classes and powers, and the papers you have found.",fn:openMe},
-    {label:"Leave to title",desc:"Stop here. Your game is saved, and Continue brings you back to it.",fn:leaveToTitle}];
+    {label:"Your file",desc:"Your numbers, resistances, classes and powers, and the papers you have found.",fn:openMe}];
   if(G.forkQueue.length)opts.unshift({label:"Choose a branch",desc:"One of your classes has come to a fork.",fn:processForks});
   choiceModal("NO CAMPING ON THIS FLOOR",opts);
 }
@@ -4988,7 +5017,7 @@ function endTurn(){
     }
   }else G.waitStreak=0;
   G.ktt=0;
-  if(p.turn%20===0)saveGame();
+  saveSoon();
   fov();
   countUp();
   renderAll();
@@ -5686,7 +5715,7 @@ function usePower(){
 const AREA=[
  ["Beams","The posts hold the roof up. Walk into one twice, or once with a pick, and two turns later the roof comes down on everything near it. Do not be under it."],
  ["Puffballs","Walk into one to burst it, or shoot it. Whatever is close by goes to sleep for a while, and if you are close too, you stagger. Fire turns the spores into a fireball."],
- ["Water","It carries lightning to everything standing in the same pool. It halves fire, it hides what swims, and the whole room can hear you wading."],
+ ["Water","It carries lightning to everything standing in the same pool. Fire does half damage in it. You cannot see what swims, and wading is loud."],
  ["Powder kegs","Push one and it rolls. When it hits something the fuse lights, and two turns later it goes off. If you shoot one it goes off at once, and so do any others beside it."],
  ["The passages","Every so often the floor shifts. The way you just came closes, and another opens somewhere else. Whatever was following you has to find the new one."]];
 function isThing(t){return t>=T_BEAM&&t<=T_KEG}
@@ -6419,7 +6448,8 @@ const DOES={
     msg((n===1?"One turn":["","","Two","Three","Four","Five"][n]+" turns")+" taken back.","mg-shard");return true}};
 /* every kind of scroll you have read, but for Enchantment */
 function scrRead(){return Object.keys(G.p.ct.scrKinds||{}).filter(k=>k!=="enh"&&SCROLLS[k])}
-const SCR_TX={map:"You see the whole floor.",tele:"You are somewhere else on the floor.",aggr:"Everything on the floor wakes up and comes for you.",brand:"Your blows burn for 12 turns.",ward:"A shield round you for 15 turns.",recall:"The manlift comes for you."};
+const SCR_TX={map:"Shows you the whole floor.",tele:"Takes you somewhere else on this floor.",aggr:"Everything on the floor wakes up and comes for you.",enh:"+1 for one of the things you have ready.",
+  brand:"Your blows do three times the damage for 12 turns.",ward:"+4 AC for 15 turns.",recall:"Sends for the manlift. It takes 15 turns to come. It brings you up to floor 1, or from there back down to the deepest floor you have seen."};
 /* the Power button asks which. Everybody else uses it as it is */
 function tapPower(s){const p=G.p,K=s.eff==="reread"?scrRead():[];p.shard=s;
   if(s.eff==="joint"&&!striking()&&!(s.cd>0&&!(s.left>0))&&!suppressed()&&!artOn("quiet")&&canTie().length>2){askTie(s);return}
@@ -7050,7 +7080,7 @@ function nameIt(x,y,t,k,from){
   mrow(L,"Your mark","It will keep this name whoever finds it.");
   r.className="row";
   i.type="text";i.id="mkName";i.maxLength=26;i.autocomplete="off";i.value=relicName(t);
-  i.style.cssText="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;margin-bottom:8px;background:var(--panel,#14161d);color:var(--gold);border:1px solid var(--acc);border-radius:4px;text-transform:uppercase;user-select:text;-webkit-user-select:text";
+  i.style.cssText="width:100%;box-sizing:border-box;font:inherit;font-size:calc(17px*var(--fs,1));padding:8px;margin-bottom:8px;background:var(--panel,#14161d);color:var(--gold);border:1px solid var(--acc);border-radius:4px;text-transform:uppercase;user-select:text;-webkit-user-select:text";
   b.textContent="Stamp the name";b.style.width="100%";
   const go=()=>{const n=cleanName(i.value);
     if(!n){msg("It has to be called something.","mg-sys");return}
@@ -7380,9 +7410,7 @@ function openCamp(){
     {label:"Cook ("+parts+" parts)",desc:"Consume up to 3 monster parts for a lasting meal. Takes 5 turns.",fn:cookAct},
     {label:"Host a ritual"+(G.hostedHere?" (done here)":""),desc:"Once per floor. Heals you a little, blesses you, and trains your Innkeeper class. Banks XP. Takes 10 turns.",fn:hostAct},
     {label:"Merge classes",desc:eligibleMerges().length?"Offers available.":"Needs two classes at level 10 that have something in common. Your first class counts.",fn:mergeAct},
-    {label:"Save slots",desc:"Save this game in one of ten slots, or load another.",fn:openSlots},
     {label:"Your file",desc:"Your numbers, resistances, classes and powers, and the papers you have found.",fn:openMe},
-    {label:"Leave to title",desc:"Stop here. Your game is saved, and Continue brings you back to it.",fn:leaveToTitle},
   ];
   if(activePools().length<3){const o=classOffers();
     opts.splice(3,0,{label:"Take up a class"+(o.length?" ("+o.length+" on offer)":""),
@@ -7528,7 +7556,7 @@ let TILE_ON=true;
 try{TILE_ON=localStorage.getItem("uh2tiles")!=="0"}catch(e){}
 const TILEIMG=(typeof Image!=="undefined")?new Image():null;
 if(TILEIMG){
-  TILEIMG.onload=()=>{TILES_READY=true;try{if(G)renderAll()}catch(e){}};
+  TILEIMG.onload=()=>{TILES_READY=true;try{if(G)renderAll()}catch(e){}try{refreshContinue()}catch(e){}};
   TILEIMG.onerror=()=>{TILES_READY=false};
   TILEIMG.src=TILEPNG;
 }
@@ -8023,21 +8051,20 @@ function renderHud(){
   if(!G)return;
   const p=G.p;
   const hpP=Math.floor(100*p.hp/p.mhp),red=redacting();
-  let h=red?'<div class="bar">HP <div class="track" style="background:#000"></div> \u2588\u2588/\u2588\u2588</div>':
-    '<div class="bar">HP <div class="track"><div class="fill" style="width:'+clamp(hpP,0,100)+'%"></div></div> '+p.hp+"/"+p.mhp+"</div>";
+  let h=red?'<div class="bar"><span class="num">HP \u2588\u2588/\u2588\u2588</span></div>':
+    '<div class="bar'+(hpP<30?" low":"")+'"><div class="track"><div class="fill" style="width:'+clamp(hpP,0,100)+'%"></div></div><span class="num">HP '+p.hp+"/"+p.mhp+"</span></div>";
   const B=bodied();
-  if(B)h+='<div class="bar body"><b style="color:'+B.w.c+'">'+B.w.g+'</b> <div class="track"'+(red?' style="background:#000"':"")+'>'+
-    (red?"":'<div class="fill" style="width:'+clamp(Math.floor(100*B.hp/Math.max(1,B.mhp)),0,100)+'%"></div>')+"</div> "+(red?"\u2588\u2588/\u2588\u2588":B.hp+"/"+B.mhp)+"</div>";
+  if(B)h+='<div class="bar body">'+(red?"":'<div class="track"><div class="fill" style="width:'+clamp(Math.floor(100*B.hp/Math.max(1,B.mhp)),0,100)+'%"></div></div>')+'<span class="num"><b style="color:'+B.w.c+'">'+B.w.g+"</b> "+(red?"\u2588\u2588/\u2588\u2588":B.hp+"/"+B.mhp)+"</span></div>";
   if(p.msp>0){const spP=Math.floor(100*p.sp/Math.max(1,p.msp));
-    h+='<div class="bar sp">SP <div class="track"><div class="fill" style="width:'+clamp(spP,0,100)+'%"></div></div> '+p.sp+"/"+p.msp+"</div>";}
+    h+='<div class="bar sp"><div class="track"><div class="fill" style="width:'+clamp(spP,0,100)+'%"></div></div><span class="num">SP '+p.sp+"/"+p.msp+"</span></div>";}
   const stx=[];
   if(G.depth>=TUNE.half&&(G.depth<21||!p.shards.length)){const n=p.shards.length?fullFor():0;
     stx.push(n?'<span style="color:var(--moss)">DEAL '+dealt()+"%"+(spared()?" TAKE "+(100-spared())+"%":"")+(n<99?" "+n:"")+"</span>":'<span style="color:var(--blood)">'+(byBook()?G.depth>=TUNE.third?"SPELLS 1/2":"SPELLS 2/3":G.depth>=TUNE.third?"1/3 DAMAGE":"1/2 DAMAGE")+"</span>")}
   const spd=pspd();
-  if(spd!==0)stx.push('<span class="chip" style="color:'+(spd>0?"var(--moss)":"var(--blood)")+'">SPD '+(spd>0?"+":"")+spd+"</span>");
+  if(spd!==0)stx.push("SPD "+(spd>0?"+":"")+spd);
   const S=p.status;
   if(S.pois>0)stx.push("PSN");if(S.blind>0)stx.push("BLND");if(S.bless>0)stx.push("BLS");
-  if(S.haste>0)stx.push("FAST");if(S.shield>0)stx.push("WARD");if(S.wellfed>0)stx.push("FED");
+  if(S.haste>0&&spd<=0)stx.push("FAST");if(S.shield>0)stx.push("WARD");if(S.wellfed>0)stx.push("FED");
   if(S.rage>0)stx.push("RAGE");if(S.ghost>0)stx.push("MIST "+S.ghost);else if(thinFor())stx.push("THIN "+thinFor());if(S.brand>0)stx.push("BRAND");
   if(S.veil>0)stx.push("VEIL");if(S.form>0)stx.push("FORM");if(S.migraine>0)stx.push("ACHE");
   {const n=auditIn();if(n!==null&&n<=120&&!auditHere())stx.push("AUDIT "+n)}
@@ -8049,7 +8076,7 @@ function renderHud(){
   else if(ringDown())stx.push(onItsWay()?"SOMEBODY IS COMING":"ON THE FLOOR");
   else if(vacant())stx.push("VACANT");
   if(vacant()&&bodyCold()&&(!B||bodyAt(p.x,p.y)))stx.push("UNFOLDING "+bodyCold());
-  if(auditing()&&!G.fx.deep){const t=tally();stx.push('<span style="color:var(--moss)">BOOK '+t.n+(t.n?" \u2301"+t.xp:"")+"</span>");
+  if(auditing()&&!G.fx.deep){const t=tally();stx.push('<span style="color:var(--moss)">BOOK '+t.n+(t.n?" \u00b7 "+t.xp+" XP":"")+"</span>");
     if(stampCold())stx.push("INK "+stampCold())}
   if(S.moss>0)stx.push("MOSS"+(p.ex.still&&p.ex.still.n?" +"+p.ex.still.n:""));
   if(S.umb>0)stx.push("UMBRELLA "+S.umb);if(S.whis>0)stx.push("WHISTLE "+S.whis);
@@ -8068,9 +8095,12 @@ function renderHud(){
   {const m=G.mons.find(m=>tieOf(m));if(m)stx.push("JOINT ACCOUNT "+(m.tieT-p.turn))}
   if(S.fear>0)stx.push("AFRAID "+S.fear);if(S.proof>0)stx.push("OILCLOTH");if(S.stone>0)stx.push("STONE");if(S.felt>0)stx.push("FELT "+S.felt);
   if(S.stun>0)stx.push("RUNG");if(S.held>0)stx.push("HELD");if(S.prone>0)stx.push("DOWN");
-  if(stx.length)h+='<div style="color:var(--blood)">'+stx.join(" ")+"</div>";
+  el("stat").innerHTML=stx.map(statChip).join("");
   const F=G.fx.feel;
-  h+='<div class="dep" style="color:'+PAL.acc+'">'+(G.depth*50)+" ft"+(F?' <span style="color:'+(F.d>=7?"var(--blood)":"var(--dim)")+'">!'+F.d+'</span> <span style="color:'+(F.k&&F.l>=7?"var(--gold)":"var(--dim)")+'">$'+(F.k?F.l:"?")+"</span>":"")+" · "+p.gold+"g</div>";
+  h+='<button id="menuBtn" aria-label="Menu">'+pix(ART9.menu,18)+"</button>";
+  {const w=el("where"),hot=(n,c)=>n>=7?'<span style="color:'+c+'">'+n+"</span>":n; // what kind of floor this is, under the small map
+    w.innerHTML='<b style="color:'+PAL.acc+'">'+"floor "+G.depth+"</b> \u00b7 "+p.gold+" gold"+(F?"<br>danger "+hot(F.d,"var(--blood)")+" \u00b7 loot "+(F.k?hot(F.l,"var(--gold)"):"?"):"");
+    w.style.top=(MM.h>30?MM.y+MM.h+3:MM.h>0?34:6)+"px"}
   el("hudTop").innerHTML=h;
   let pc="";
   for(const id of activePools()){
@@ -8084,15 +8114,29 @@ function renderHud(){
   else if(toChoose())pc+='<span class="chip offer" id="offerChip">+ '+(p.ex.sn>0&&canLearn().length?"spell":"training "+p.ex.tp)+'</span>';
   else if(p.ex.relay)pc+='<span class="chip offer" id="offerChip">start over?</span>';
   else if(classOffers().length)pc+='<span class="chip offer" id="offerChip">+ class</span>';
-  pc+='<span id="unb">⌁ '+totalUnbanked()+"</span>";
+  pc+='<span id="unb">XP '+totalUnbanked()+"</span>";
   if(p.shard){
     let dots="";
     for(let i=0;i<Math.min(6,p.shard.cdMax);i++)dots+=i<p.shard.cd?"●":"○";
-    pc+='<span id="shardChip" style="color:'+powerColor(p.shard)+'">'+p.shard.name.split(" ")[0]+" "+p.shard.rating+(p.shards&&p.shards.length>1?"/"+p.shards.length:"")+" "+(p.shard.cd>0?p.shard.left>0?"RDY (1)":dots:"RDY")+"</span>";
+    pc+='<span id="shardChip" style="color:'+powerColor(p.shard)+'">'+p.shard.name.split(" ")[0]+" "+p.shard.rating+(p.shards&&p.shards.length>1?"/"+p.shards.length:"")+" "+(p.shard.cd>0?p.shard.left>0?"ready (1)":dots:"ready")+"</span>";
   }
-  if(G.fx.deep)pc+='<span style="margin-left:auto;font-size:11px;color:var(--acc)">'+deepChip()+"</span>"; // on the second line, which has room
+  if(G.fx.deep)pc+='<span style="margin-left:auto;font-size:calc(13px*var(--fs,1));color:var(--acc)">'+deepChip()+"</span>"; // on the second line, which has room
   el("hudPools").innerHTML=pc;
   updateCtx();
+}
+/* one status word in its own box: green if it helps you, red if it hurts */
+const STWORD={PSN:"poisoned",BLND:"blind",BLS:"blessed",FAST:"fast",WARD:"warded",FED:"well fed",RAGE:"rage",MIST:"mist",THIN:"thin",BRAND:"x3 damage",VEIL:"hidden",FORM:"other shape",ACHE:"headache",HUSH:"silenced",IRON:"iron",GLASS:"glass",RUST:"rust",STONE:"stone",FELT:"felt",OILCLOTH:"oilcloth",AFRAID:"afraid",RUNG:"stunned",HELD:"held",DOWN:"on the ground",WADING:"wading",AUDIT:"audit in"};
+const STBAD=/^(PSN|BLND|ACHE|HUSH|AFRAID|RUNG|HELD|DOWN|WADING|AUDIT|DIM|OVERTIME DUE|LAMP OUT|SPD -)/,STGOOD=/^(BLS|FAST|WARD|FED|RAGE|MIST|VEIL|FORM|BRAND|IRON|STONE|OILCLOTH|INSURED|FORESIGHT|SCAB|MOSS|UMBRELLA|SPD \+)/;
+function statChip(t){
+  const raw=t.replace(/<[^>]*>/g,""),col=(t.match(/color:([^";]+)/)||[])[1],w=raw.replace(/^[A-Z]+/,m=>STWORD[m]||m).replace(/^SPD /,"speed ");
+  return'<span class="s'+(STBAD.test(raw)?" bad":STGOOD.test(raw)?" good":"")+'"'+(col?' style="color:'+col+'"':"")+">"+(STWORD[raw.split(" ")[0]]||/^SPD/.test(raw)?w:raw.toLowerCase())+"</span>";
+}
+function openMenu(){
+  choiceModal("MENU",[
+    {label:"How to play",desc:"What the buttons do, and the rules in six chapters.",fn:()=>openHelp(null,openMenu)},
+    {label:"Saved games",desc:"Put this game in one of ten slots, or play another.",fn:()=>openSlots(openMenu)},
+    {label:"Settings",desc:"Text size, the Watcher, the map, and moving to another phone.",fn:openSettings},
+    {label:"Leave to title",desc:"Your game is saved, and Continue brings you back to it.",fn:leaveToTitle}]);
 }
 function updateCtx(){
   const p=G.p,t=G.map[p.y][p.x];
@@ -8121,7 +8165,7 @@ function takeStairs(){
   if(t===T_DOWN){
     const ub=totalUnbanked();
     if(ub>=200&&!G.descendOk&&!G.fx.deep){
-      choiceModal("UNBANKED ⌁ "+ub,[
+      choiceModal(ub+" XP NOT BANKED",[
         {label:"Descend anyway",desc:G.depth===20?"There is no camping on the next three floors. Dying on them only puts you back at the stairs.":"Deeper foes can drain what you have not banked.",
          fn:()=>{G.descendOk=true;closeModal();takeStairs();G.descendOk=false}},
         {label:"Stay and camp first",desc:"Banking is free, and it is safe once it is done.",fn:()=>closeModal()}]);
@@ -8163,7 +8207,9 @@ function ctxAction(){
 }
 /* ============ autowalk ============ */
 let WALK=null;
-function stopWalk(){if(WALK){clearTimeout(WALK);WALK=null}}
+function stopWalk(){if(WALK){clearTimeout(WALK);WALK=null}if(HOLD){clearTimeout(HOLD.t);HOLD.off=1}}
+function waitTurn(){stopWalk();passTurn()}
+function passTurn(){G.lastMove=false;G._waited=true;ACT="wait";endTurn()}
 function bfsPath(sx,sy,tx,ty){return walkPath(sx,sy,tx,ty,true)||walkPath(sx,sy,tx,ty,false)}
 function walkPath(sx,sy,tx,ty,round){
   const q=[[sx,sy]],prev={},seen={};seen[sx+","+sy]=1;
@@ -8206,16 +8252,62 @@ function walkTo(tx,ty){
   step();
 }
 /* ============ input ============ */
+const ART9={up:["....#....","...###...","..#####..",".#######.","#########","...###...","...###...","...###...","...###..."],
+  nw:["########.","#######..","######...","#######..","########.","###.#####","##...####","#.....##.","........."],
+  menu:["#########","#########",".........","#########","#########",".........","#########","#########","........."]};
+function pix(rows,px,turn){let r="";rows.forEach((l,y)=>{for(let x=0;x<l.length;){if(l[x]!=="#"){x++;continue}let n=1;while(l[x+n]==="#")n++;r+='<rect x="'+x+'" y="'+y+'" width="'+n+'" height="1"/>';x+=n}});
+  return'<svg viewBox="0 0 9 9" width="'+px+'" height="'+px+'" shape-rendering="crispEdges" fill="currentColor" style="display:block;transform:rotate('+(turn||0)+'deg)">'+r+"</svg>"}
 function buildDpad(){
-  const dirs=[[-1,-1,"↖"],[0,-1,"↑"],[1,-1,"↗"],[-1,0,"←"],[0,0,"·"],[1,0,"→"],[-1,1,"↙"],[0,1,"↓"],[1,1,"↘"]];
+  const dirs=[[-1,-1,"nw",0],[0,-1,"up",0],[1,-1,"nw",90],[-1,0,"up",270],[0,0],[1,0,"up",90],[-1,1,"nw",270],[0,1,"up",180],[1,1,"nw",180]];
   const d=el("dpad");
-  for(const[dx,dy,g]of dirs){
+  for(const[dx,dy,g,t]of dirs){
     const b=document.createElement("button");
-    b.textContent=g;
-    if(dx===0&&dy===0){b.className="mid";b.onclick=()=>{stopWalk();ctxAction()}}
-    else b.onclick=()=>{stopWalk();doPlayerMove(dx,dy)};
+    if(!g){b.className="mid";b.textContent="wait";b.onclick=()=>{if(G&&!G.over)waitTurn()}}
+    else{b.innerHTML=pix(ART9[g],g==="up"?20:18,t);b.setAttribute("aria-label",({"0,-1":"up","0,1":"down","-1,0":"left","1,0":"right"})[dx+","+dy]||(dy<0?"up ":"down ")+(dx<0?"left":"right"));b.onclick=()=>{stopWalk();doPlayerMove(dx,dy)}}
+    b.addEventListener("pointerdown",e=>{if(!(e.button>0)&&e.isPrimary!==false)holdOn(dx,dy)});
+    for(const k of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(k,holdOff);
     d.appendChild(b);
   }
+}
+/* a finger that stays on an arrow keeps you walking, and on the middle keeps you waiting, until there is
+   something to look at. The first step is what a tap does, so a slow tap is not lost. After that you never
+   walk into anything: no blow, no digging, nothing that has to be pushed */
+let HOLD=null,HOLDCLICK=0;
+function holdOn(dx,dy){HOLDCLICK=0;stopWalk();HOLD={dx,dy,n:0,t:setTimeout(holdStep,280)}}
+function holdOff(){const h=HOLD;if(!h)return;clearTimeout(h.t);HOLD=null;if(h.n)HOLDCLICK=Date.now()+400} // the click that comes with letting go
+function holdSaw(){return new Set(G.mons.filter(m=>!m.ally&&monSeen(m)))}
+function holdStep(){
+  const h=HOLD;if(!h||h.off)return;
+  const on=G&&!G.over&&el("game").classList.contains("on")&&!el("modal").classList.contains("on");
+  if(!on||(h.n&&!holdMay(h))){h.off=1;return}
+  if(!h.n)h.saw=holdSaw();
+  h.n++;
+  const p=G.p,to=[p.x+h.dx,p.y+h.dy],b={g:G,turn:p.turn,to,x:p.x,y:p.y,door:(G.map[to[1]]||[])[to[0]]===T_DOOR,msg:G.msgs[G.msgs.length-1],hit:p.ex.took[p.ex.took.length-1],pois:p.status.pois};
+  if(h.dx||h.dy)doPlayerMove(h.dx,h.dy);else passTurn();
+  if(HOLD!==h||h.off)return;
+  if(holdEnds(h,b)){h.off=1;return}
+  h.t=setTimeout(holdStep,95);
+}
+function holdMay(h){ // may the next one happen by itself?
+  const p=G.p,x=p.x+h.dx,y=p.y+h.dy;
+  if(G._targeting||ringDown())return false;
+  if(!striking()&&G.mons.some(m=>foe(m)&&!calm(m)&&m.aware&&monSeen(m))){if(h.n>1)msg("You stop. There is something here.","mg-sys");return false}
+  if(!h.dx&&!h.dy)return true;
+  if(x<1||y<1||x>=MW-1||y>=MH-1)return false;
+  const t=G.map[y][x],m=monAt(x,y);
+  if(!walkable(t)&&t!==T_DOOR)return false;
+  if(m&&monSeen(m)&&(!m.ally||m.def.fl.rig))return false;
+  return !(G.fx.deep&&(!deepWay(x,y)||deepHalt(x,y)));
+}
+function holdEnds(h,b){ // did the last one lead to anything?
+  if(!G||G!==b.g||G.over||el("modal").classList.contains("on")||!el("game").classList.contains("on"))return true;
+  const p=G.p,moved=h.dx||h.dy;
+  if(moved?!(p.x===b.to[0]&&p.y===b.to[1])&&!(b.door&&p.x===b.x&&p.y===b.y):p.turn===b.turn||p.x!==b.x||p.y!==b.y)return true;
+  if(p.ex.took[p.ex.took.length-1]!==b.hit||p.status.pois>b.pois)return true;
+  if(G.msgs.slice(G.msgs.lastIndexOf(b.msg)+1).some(m=>m.cls==="mg-dmg"||m.cls==="mg-tell"))return true;
+  if(moved&&el("vCtx").textContent!=="Wait")return true; // there is something to do here
+  for(const m of holdSaw())if(!h.saw.has(m)){msg("You stop. There is something here.","mg-sys");return true}
+  return false;
 }
 function canvasTap(e){
   if(LPS){LPS=false;return}
@@ -8253,7 +8345,7 @@ document.addEventListener("keydown",e=>{
   const mv={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
     h:[-1,0],j:[0,1],k:[0,-1],l:[1,0],y:[-1,-1],u:[1,-1],b:[-1,1],n:[1,1]};
   if(mv[K]){stopWalk();doPlayerMove(mv[K][0],mv[K][1]);e.preventDefault();return}
-  if(K==="."){stopWalk();G.lastMove=false;G._waited=true;ACT="wait";endTurn()}
+  if(K===".")waitTurn();
   else if(K==="g")pickUp();
   else if(K==="i")openInv();
   else if(K==="c")openCamp();
@@ -8320,7 +8412,7 @@ function openModal(title,back){
   if(back){b.textContent="\u2039 Back";b.onclick=()=>{try{back()}catch(e){closeModal()}}}
   else{b.textContent="Close";b.onclick=closeModal}
 }
-function closeModal(){el("modal").classList.remove("on")}
+function closeModal(){el("modal").classList.remove("on");if(NEWVER)setTimeout(newVersion,50)}
 function choiceModal(title,opts,top){
   openModal(title);
   const L=el("mList");
@@ -8333,28 +8425,54 @@ function choiceModal(title,opts,top){
     L.appendChild(r);
   }
 }
-function openInv(){
+/* what a bottle does, for when you know which one it is. The scrolls are at SCR_TX */
+const POT_TX={clw:"Heals 2d8 and a twentieth of your health, and eases poison.",csw:"Heals 4d8 and a tenth of your health. Cures poison and blindness.",heal:"Heals half of your health, or 8d8 if that is more.",
+  str:"+1 STR, up to 20.",speed:"You are fast for 15 to 25 turns.",pois:"It is poison. Throw it at something.",wit:"Gives back all your SP."};
+const baseOf=it=>({wep:WEAPONS,bow:BOWS,arm:ARMORS,shl:SHIELDS}[it.t]||{})[it.k];
+/* everything there is to say about a thing in your pack, one line each */
+function tellsOf(it){
+  const p=G.p,T=[],b=baseOf(it),so=slotOf(it);
+  if(["wep","bow","arm","shl","ring","crown"].includes(it.t)){
+    if(it.art)T.push(b&&b.d?b.n+", "+b.d[0]+"d"+b.d[1]+(it.b?" +"+it.b:""):b?b.n+", AC "+(b.ac+(it.b||0)):it.t==="ring"?"A ring":"A circlet");
+    else if(it.b)T.push("+"+it.b+(b&&b.d?" to hit and damage":" AC"));
+    if(it.pre!==undefined){const n=PREFIX[it.pre].n;T.push(n+": "+(AFFIX_TX[n]||skillLine(PREFIX[it.pre].b)))}
+    if(it.suf!==undefined&&SUFFIX[it.suf]){const n=SUFFIX[it.suf].n;
+      T.push(it.sufKnown?n+": "+(AFFIX_TX[n]||"You know what it does."):it.t==="arm"||it.t==="shl"?"It feels warm. Take a hit while wearing it to learn what it is.":"It hums. Land a blow with it to learn what it is.")}
+    if(it.art){const u=(it.u||[]).filter(u=>ARTU[u]);
+      for(const k of u)T.push('<span style="color:var(--gold)">'+capz(ARTU[k].d)+".</span>");
+      if(!u.length&&it.lore)T.push("<i>"+it.lore+"</i>")}
+    else{if(b&&b.pickax)T.push("It digs from your pack: walk into a wall.");if(!T.length)T.push("It has no marks on it and no enchantment.")}
+    if(!so){const at={wep:["w"],bow:["b"],arm:["a"],shl:["s"],crown:["c"],ring:["r1","r2"]}[it.t].map(k=>p.eq[k]).filter(Boolean);
+      if(at.length)T.push("In use now: "+at.map(itemName).join(" and ")+".")}
+  }
+  if(it.t==="pot")T.push(G.idPot[it.k]?POT_TX[it.k]:"You do not know what this is. Drink it or throw it to find out.");
+  if(it.t==="scr")T.push(G.idScr[it.k]?SCR_TX[it.k]:"You do not know what this is. Read it to find out.");
+  if(it.t==="dev"){const D=DEVICES[it.k];T.push(capz(D.d)+". "+(D.tool?"It works once.":it.ch+(it.ch===1?" charge":" charges")+" left."))}
+  if(it.t==="ammo")T.push(p.eq.b&&BOWS[p.eq.b.k].gun?"For your "+itemName(p.eq.b)+".":"For a gun. You do not have one ready.");
+  if(it.t==="gren")T.push("Goes off at the nearest enemy within 6 tiles, and hurts everything beside it.");
+  if(it.t==="meal")T.push("Eat it and you heal faster for about 100 turns. Or offer it to a creature next to you, which may come with you.");
+  if(it.t==="part")T.push("Cook it at Camp, or offer it to a creature next to you, which may come with you.");
+  if(it.t==="crate")T.push("Sealed. Open it to see what is inside.");
+  if(it.t==="note")T.push("Once you have read it, you find it again under Log.");
+  if(it.t==="gem")T.push("A store will buy it.");
+  return T;
+}
+function openInv(at){
   if(!G||G.over)return;
   openModal("PACK ("+G.p.inv.length+"/"+INVMAX+")");
   const L=el("mList"),p=G.p;
   const hd=document.createElement("div");
-  hd.className="dollbox";
-  const art=tOn()?portraitHTML(160,gearOf(p))+
-    '<div class="eqchips">'+["w","b","a","s","r1","r2","c"].map(s=>{
-      const e=p.eq[s];if(!e)return"";const k=itemKey(e);return k?sprHTML(k,34):"";
-    }).join("")+"</div>":dollSVG();
-  hd.innerHTML=art+'<div style="font-size:11px;color:var(--dim);margin-top:4px">'+p.race.name+" "+p.org.name+
-    (p.shard?' · <span style="color:'+powerColor(p.shard)+'">'+p.shard.name+" "+p.shard.rating+"</span>":"")+"</div>"+
-    '<div style="font-size:11px;color:var(--ink);margin-top:3px">'+STATN.map((n,i)=>n+" "+p.st[i]).join("  ")+"</div>"+
-    '<div style="font-size:10px;color:var(--faint)">AC '+playerAC()+" · DR "+drTotal()+" · hit +"+meleeSkill()+" · crit "+bonus("critc")+"%</div>"+
-    (function(){const pl=p.pools[orgPoolId()];if(!pl)return"";
-      const need=xpNeedPool(orgPoolId(),pl.lvl),w=clamp(Math.round(100*pl.xp/Math.max(1,need)),0,100);
-      return '<div style="font-size:10px;color:var(--dim);margin-top:5px">'+(pl.fork||p.org.name)+" level "+pl.lvl+
-        ' · '+(need-pl.xp)+' to next</div>'+
-        '<div class="sbar" style="height:6px;margin-top:2px"><div class="sfill" style="width:'+w+'%"></div></div>';})();
+  hd.className="dollbox who";
+  const pl=p.pools[orgPoolId()],need=pl?xpNeedPool(orgPoolId(),pl.lvl):0;
+  hd.innerHTML='<div class="pf">'+(tOn()?portraitHTML(88,gearOf(p)):dollSVG())+'</div><div class="wt"><b>'+p.race.name+" "+p.org.name+"</b>"+
+    (p.shard?' <span style="color:'+powerColor(p.shard)+'">'+p.shard.name+" "+p.shard.rating+"</span>":"")+
+    '<div class="st">'+STATN.map((n,i)=>"<span>"+n+" <b>"+p.st[i]+"</b></span>").join(" ")+"</div>"+
+    '<div class="d">AC '+playerAC()+" · DR "+drTotal()+" · hit +"+meleeSkill()+" · crit "+bonus("critc")+"%</div>"+
+    (pl?'<div class="d">'+(pl.fork||p.org.name)+" level "+pl.lvl+" · "+num(Math.max(0,need-pl.xp))+' XP to level '+(pl.lvl+1)+'</div><div class="sbar" style="height:6px;margin-top:3px"><div class="sfill" style="width:'+clamp(Math.round(100*pl.xp/Math.max(1,need)),0,100)+'%"></div></div>':"")+"</div>";
   L.appendChild(hd);
   if(!p.inv.length){const r=document.createElement("div");r.className="row";
     r.textContent="Your pack is empty.";L.appendChild(r);return}
+  {const t=document.createElement("div");t.className="tip";t.textContent="Tap a thing to read about it, or to throw, offer or drop it.";L.appendChild(t)}
   const stackKey=it=>{
     if(["pot","scr","meal","gren"].includes(it.t))return it.t+"|"+(it.k||"");
     if(it.t==="part")return"part|"+it.of;
@@ -8375,8 +8493,9 @@ function openInv(){
     if(["pot","scr","dev","gren","ammo","meal"].includes(it.t))return 2;
     return 3;
   };
-  const SECN=["READIED","GEAR","SUPPLIES","OTHER THINGS"];
+  const SECN=["READY","GEAR","SUPPLIES","OTHER THINGS"];
   reps.sort((A,B)=>secOf(A)-secOf(B)||itemName(A.it).localeCompare(itemName(B.it)));
+  const back=()=>{if(!G.over&&!el("modal").classList.contains("on"))openInv(L.scrollTop)}; // to where you were in the list, unless something else has come up
   let lastSec=-1;
   for(const rep of reps){
    try{
@@ -8386,59 +8505,43 @@ function openInv(){
       const h=document.createElement("div");h.className="seclab";h.textContent=SECN[sec];L.appendChild(h);}
     const r=document.createElement("div");
     const eq=!!slotOf(it);
-    r.className="row"+(eq?" eq":"")+(it.t==="crate"?" shardrow":"");
-    const nx=rep.n>1?' <span style="color:var(--gold)">×'+rep.n+"</span>":"";
-    let d="";
-    if(it.t==="dev")d=DEVICES[it.k].d;
-    if(it.t==="crate")d="Sealed. Open it to see what is inside.";
-    if(it.t==="part")d="Cookable at camp.";
-    if(it.art){
-      r.style.display="flex";r.style.gap="10px";r.style.alignItems="center";
-      const tx=document.createElement("div");tx.style.flex="1";
-      const abt=(it.t==="wep"?WEAPONS:it.t==="bow"?BOWS:it.t==="arm"?ARMORS:it.t==="shl"?SHIELDS:null);
-      const abd=abt?abt[it.k]:null;
-      let aline="";
-      if((it.t==="wep"||it.t==="bow")&&abd&&abd.d)aline=abd.n+" · "+abd.d[0]+"d"+abd.d[1]+(it.b?" +"+it.b:"");
-      else if((it.t==="arm"||it.t==="shl")&&abd&&typeof abd.ac==="number")aline=abd.n+" · AC "+(abd.ac+(it.b||0));
-      else aline=it.t==="ring"?"Ring":it.t==="crown"?"Circlet":"";
-      tx.innerHTML='<b style="color:'+(it.relic?relicHue(it):"#ffd700")+'">'+itemName(it)+(eq?" (readied)":"")+"</b>"+
-        (aline?'<div class="d">'+aline+"</div>":"")+
-        (it.u&&it.u.length?it.u.map(u=>ARTU[u]?'<div class="d" style="color:var(--gold)">'+capz(ARTU[u].d)+".</div>":"").join(""):it.lore?'<div class="d"><i>'+it.lore+"</i></div>":"")+'<div class="d">Tap for provenance.</div>';
-      r.innerHTML=relicSVG(it,48);
-      r.appendChild(tx);
-      r.onclick=()=>openItemModal(it);
-    }else{
-      r.innerHTML="<b>"+itemName(it)+nx+(eq?" (readied)":"")+"</b>"+(d?'<div class="d">'+d+"</div>":"");
-    }
+    r.className="row it"+(eq?" eq":"")+(it.t==="crate"?" shardrow":"");
+    const h=document.createElement("div");h.className="ih";
+    const k=itemKey(it),pic=it.art?relicSVG(it,38):tOn()&&k&&TILEIX[k]!==undefined?sprHTML(k,34):"";
+    h.innerHTML=(pic?'<span class="ic">'+pic+"</span>":"")+'<b class="nm"'+(it.art?' style="color:'+(it.relic?relicHue(it):"#ffd700")+'"':"")+">"+itemName(it)+(rep.n>1?' <span style="color:var(--gold)">×'+rep.n+"</span>":"")+"</b>";
+    const x=document.createElement("div");x.className="ix";
+    x.innerHTML=tellsOf(it).map(t=>'<div class="d">'+t+"</div>").join("");
     const a=document.createElement("div");a.className="actrow";
-    const mk=(txt,fn)=>{const b=document.createElement("button");b.textContent=txt;
-      b.onclick=ev=>{ev.stopPropagation();if(txt!=="Examine"&&ringDown()){closeModal();handless();return}fn()};a.appendChild(b)};
+    const mk=(to,txt,fn,free)=>{const b=document.createElement("button");b.textContent=txt;
+      b.onclick=ev=>{ev.stopPropagation();if(!free&&ringDown()){closeModal();handless();return}fn()};to.appendChild(b)};
+    // the one thing you would mostly do with it is on the line itself
     if(["wep","bow","arm","shl","ring","crown"].includes(it.t)){
-      if(!it.art)mk("Examine",()=>{affixModal(it)});
-      if(eq)mk("Unready",()=>{p.eq[slotOf(it)]=null;fitSP();
+      if(!eq)mk(h,"Ready",()=>{equipItem(p,it);closeModal();endTurn();back()});
+      else for(const u of it.u||[])if(ARTU[u]&&ARTU[u].btn){const c=artCold(it,u);mk(h,artBtn(u)+(c?" ("+c+")":""),()=>{closeModal();useArt(u)})}
+      if(it.art)mk(a,"About it",()=>{const y=L.scrollTop;openItemModal(it,()=>openInv(y))},1);
+      if(eq)mk(a,"Put away",()=>{p.eq[slotOf(it)]=null;fitSP();
         msg("You stow "+the(itemName(it))+".","mg-sys");
-        closeModal();endTurn();if(!G.over)openInv()});
-      else mk("Ready",()=>{equipItem(p,it);closeModal();endTurn();if(!G.over)openInv()});
-      if(eq)for(const u of it.u||[])if(ARTU[u]&&ARTU[u].btn){const c=artCold(it,u);mk(artBtn(u)+(c?" ("+c+")":""),()=>{closeModal();useArt(u)})}
+        closeModal();endTurn();back()});
     }
-    if(it.t==="pot")mk("Quaff",()=>{closeModal();quaff(it)});
-    if(it.t==="pot")mk("Throw",()=>{closeModal();throwPotion(it)});
-    if(it.t==="meal"||it.t==="part")mk("Offer",()=>{closeModal();tameTry(it)});
-    if(it.t==="part"&&p.race.ab.ghul)mk("Devour +"+devourHeal(it),()=>{closeModal();devour(it)});
-    if(it.t==="meal")mk("Eat",()=>{closeModal();removeInv(it);
+    if(it.t==="pot"){mk(h,"Drink",()=>{closeModal();quaff(it)});mk(a,"Throw",()=>{closeModal();throwPotion(it)})}
+    if(it.t==="meal")mk(h,"Eat",()=>{closeModal();removeInv(it);
       G.p.status.wellfed=Math.floor(100*(1+bonus("cookb")*0.3));
       msg("You eat the ration.","mg-good");endTurn()});
-    if(it.t==="scr")mk("Read",()=>{closeModal();readScroll(it)});
-    if(it.t==="note")mk("Read",()=>{readNote(it)});
-    if(it.t==="dev")mk("Use",()=>{closeModal();useDevice(it)});
-    if(it.t==="gren")mk("Throw",()=>{closeModal();throwGren(it)});
-    if(it.t==="ammo")mk("Load",()=>{closeModal();loadAmmo(it);if(!G.over)openInv()});
-    if(it.t==="crate")mk("Open",()=>{closeModal();openCrate(it);if(!G.over)openInv()});
-    mk("Drop",()=>{removeInv(it);
+    if(it.t==="part"&&p.race.ab.ghul)mk(h,"Devour +"+devourHeal(it),()=>{closeModal();devour(it)});
+    if(it.t==="meal"||it.t==="part")mk(a,"Offer",()=>{closeModal();tameTry(it)});
+    if(it.t==="scr")mk(h,"Read",()=>{closeModal();readScroll(it)});
+    if(it.t==="note")mk(h,"Read",()=>{readNote(it)});
+    if(it.t==="dev")mk(h,"Use",()=>{closeModal();useDevice(it)});
+    if(it.t==="gren")mk(h,"Throw",()=>{closeModal();throwGren(it)});
+    if(it.t==="ammo")mk(h,"Load",()=>{closeModal();loadAmmo(it);back()});
+    if(it.t==="crate")mk(h,"Open",()=>{closeModal();openCrate(it);back()});
+    mk(a,"Drop",()=>{removeInv(it);
       dropAt(p.x,p.y,it);
       msg("You drop "+aName(it)+".","mg-sys");closeModal();endTurn();
-      if(!G.over&&G.p.inv.length)openInv()});
-    if(it.art)r.lastChild.appendChild(a);else r.appendChild(a);
+      if(G.p.inv.length)back()});
+    x.appendChild(a);r.appendChild(h);r.appendChild(x);
+    h.onclick=()=>{const on=r.classList.contains("open");for(const c of L.children)c.classList.remove("open");
+      if(!on){r.classList.add("open");r.scrollIntoView({block:"nearest"})}};
     L.appendChild(r);
    }catch(err){
     const r=document.createElement("div");r.className="row";
@@ -8447,6 +8550,7 @@ function openInv(){
     L.appendChild(r);
    }
   }
+  if(at>0)L.scrollTop=at;
 }
 function openCast(){
   if(!G||G.over)return;
@@ -8464,7 +8568,7 @@ function openCast(){
   }
 }
 function openLogModal(){
-  openModal("THE RECORD");
+  openModal("LOG");
   const L=el("mList");
   const bk=document.createElement("div");
   bk.className="row pickable";
@@ -8490,62 +8594,84 @@ function strangeHelp(){
     isRing()?["You are a Ring","The green bar is whoever is wearing you. They have "+hostAdd()+" health on top of their own, more as you learn, they take every blow, and they wear out in about "+HOST_LIFE+" turns. On the floor you cannot move: press Call, and a creature in sight comes over, or the nearest one if none is in sight. The more there is left of them, the less they listen, but the ones asleep listen well. Call is under Power as well: use it to change hands before you have to, or to be put on by whatever is hitting you. Go through them quickly and the next one takes longer."]:
     auditing()?["You are an Auditor","The yellow floor is where somebody could notice you. A creature you have seen is in the book. Take the stairs down and each one still standing pays what a kill would (✓), or four times that if it never noticed you (4). No more than five of a kind. For every three that never noticed you, one thing comes along as evidence. A kill pays a quarter. Under Power is your stamp: one foe stands still for "+STAMP_HOLD+" turns (half that for a named monster), and from then on it counts as not having noticed you. THE AUDIT gives you 200 turns longer on a floor than it gives the others. THE FIRST TRIGGER can be signed off as well: stand beside it and stamp it three times."]:null;
 }
-function openHelp(){
-  openModal("HOW TO PLAY");
-  {
-    const L0=el("mList");
-    const r=document.createElement("div");r.className="row";
-    const paint=()=>{r.innerHTML="<b>Graphics: "+(TILE_ON?"Sprites":"Glyphs")+"</b>"+'<div class="d">Tap to switch between tile art and classic glyphs.</div>'};
-    paint();
-    r.onclick=()=>{TILE_ON=!TILE_ON;try{localStorage.setItem("uh2tiles",TILE_ON?"1":"0")}catch(e){};paint();if(G)renderAll()};
-    L0.appendChild(r);
-    const lr=document.createElement("div");lr.className="row";
-    const lpaint=()=>{lr.innerHTML="<b>Light: "+(LIGHT?"On":"Off")+"</b>"+'<div class="d">Lamp light, glow and shadow over the sprites. Tap to turn it off if the map feels slow on this phone.</div>'};
-    lpaint();
-    lr.onclick=()=>{LIGHT=!LIGHT;try{localStorage.setItem("uh2light",LIGHT?"1":"0")}catch(e){};lpaint();if(G)renderAll()};
-    L0.appendChild(lr);
-    const zr=document.createElement("div");zr.className="row";
-    const zpaint=()=>{zr.innerHTML="<b>Map zoom: "+Math.round(ZOOM*100)+"%</b>"+'<div class="d">Pinch the map with two fingers to zoom. Tap here to reset to 100%.</div>'};
-    zpaint();
-    zr.onclick=()=>{setZoom(1);zpaint()};
-    L0.appendChild(zr);
-  }
-  const rows=[
-   ["Move","Tap a tile next to you, or use the pad. Tap a tile further off to walk there. You can move diagonally."],
+let HELPBACK=null;
+function helpPages(){return[
+  ["First steps","Moving, fighting, XP, resting, and what you are trying to do.",[
+   ["Move","Tap a tile next to you, or an arrow. Hold an arrow to keep walking until there is something to look at. Tap a tile further off to walk there. You can move diagonally."],
    ["Fight","Move into a monster. Tap a distant one to fire your readied bow or gun at it."],
-   ["Dig","Move into a wall with a pick in your pack. An amber % in a wall is ore, and worth gold."],
-   ["XP","Kills give you XP that is not banked yet (⌁). The first kill of a kind pays double, and each repeat pays less. Press Camp and rest to bank it. If you die, you lose what you have not banked. What you did bank stays on the Company's books and gives later characters a head start."],
-   ["Resting","Press Camp and rest to bank your XP and get back all your SP. The first rest on a floor also heals you fully, the second heals half, and the third a quarter. After that a rest only banks XP and gives back SP. Each one takes 30 turns, and you cannot rest while an enemy that is awake is in view. After about 600 turns on one floor, THE AUDIT comes through the wall for you, and it comes again every 220 turns until you leave."],
-   ["Classes","Your origin is the class you start with, and it learns from every kill. Other classes go on offer when you do their work: digging, cooking, hosting rituals at Camp, mapping, reading, using potions, opening crates, fighting the undead, melting things at a forge, or nearly dying. You can take up two of them, at Camp. Those get XP for their own work, and a quarter of the XP of every kill. At level 10 you choose a branch for a class. Some pairs of level 10 classes can merge into one, for good."],
+   ["Dig","Move into a wall with a pick in your pack. Amber in a wall is ore, and worth gold."],
+   ["XP","Kills give you XP. It raises your level once you have banked it, and the number beside XP at the top is what you have not banked yet. The first kill of a kind pays double, and each repeat pays less. Press Camp and rest to bank it. If you die, you lose what you have not banked. What you did bank stays on the Company's books and gives later characters a head start."],
+   ["Resting","Press Camp and rest to bank your XP and get back all your SP. The first rest on a floor also heals you fully, the second heals half, and the third a quarter. After that a rest only banks XP and gives back SP. Each one takes 30 turns, and you cannot rest while an enemy that is awake is in view. After about 600 turns on one floor, a creature called THE AUDIT comes through the wall to kill you, and again every 220 turns until you leave."],
+   ["Depth","There is a new area every 4 floors, with its own monsters, things to find and people. The creatures get tougher on every floor, slowly as far as floor 8, and fast after that. You are not meant to kill all of them. Leave the ones that sleep, and go round the ones you cannot beat. Floor 20 belongs to a woman called THE FIRST TRIGGER. To win, beat her, or talk her into leaving with you. She only does that if at least three others are already leaving with you. The chapter People and papers says how to talk to them."]]],
+  ["The screen","What the bars, the words and the buttons mean.",[
+   ["The bars","Red is your health, HP. Blue is SP, which spells use up. Below them are your class and its level, your XP, and your power once you have one. Tap those to read more."],
+   ["Words over the map","What is happening to you. Green helps you and red hurts you."],
+   ["Danger and loot","These are under the small map, below the depth. Danger is how dangerous this floor is for how deep it is, and loot is how much is lying about on it. Both go from 1 to 9, and 5 is usual. Loot is a ? until you have seen a third of the floor."],
+   ["The map","Drag it to look round, and pinch it to zoom. Hold a finger on anything to read what it is. Tap the small map to put it away, and tap the same place to get it back."],
+   ["The big button","It says what you can do where you are standing: Get, Descend, Talk, Forge. When there is nothing, it says Wait. Tapping yourself on the map does the same."],
+   ["The other buttons","Pack is what you carry. Cast is for spells and Fire for a bow or a gun. Power is for your power, and for the things you wear that have a button. Camp is for resting, training and your file. Log is everything that has been said, what you have killed, and the papers you have found."],
+   ["The arrows","Tap for one step, hold to keep walking. The one in the middle waits a turn, or several if you hold it."],
+   ["The menu","The three lines at the top right. The game is saved after everything you do, so you can stop at any time."]]],
+  ["Your character","What the numbers mean, classes, training and spells.",[
+   ["The numbers","STR makes your blows land more often and hurt more. DEX does the same for your shots, and makes you harder to hit. CON is health. WIS helps you resist magic. Mages, Rogues and Rangers get their SP from INT, Priests and Paladins from WIS. AC makes attacks miss you. DR takes that much off every one that lands. A crit does double damage. 1d6 is a number from 1 to 6, and 4d8 is four numbers from 1 to 8 added up."],
+   ["Classes","The class you start with gets XP from every kill. Other classes open up when you do their work: digging, cooking, hosting rituals at Camp, mapping, reading, using potions, opening crates, fighting the undead, melting things at a forge, or nearly dying. You can take up two of them, at Camp. Those get XP for their own work, and a quarter of the XP of every kill. At level 10 you choose a branch for a class. Some pairs of level 10 classes can merge into one, for good."],
    ["Training","At every second level of the class you started with, you can take a step on one of three paths. Each path has five steps, and the last ones are the best. You will not get far on all three. Once you have a power there is a fourth path, which makes the power better."],
-   ["Spells","If your class can cast, you learn a spell every few levels, and you choose which. There are more than you will ever learn."],
-   ["Saves","A save is your chance to resist magic. It halves a bolt or a breath, and it stops anything that would frighten, stun, blind or hold you. Your chance is in your file, at Camp. Priests and Mages end up with the best, and Warriors with the worst. There is more magic on every floor from 9 down."],
-   ["Class rules","Each starting class breaks one rule. A Warrior who kills keeps swinging. A Mage with no SP left pays in health. A Priest may take a vow on arriving at a floor, such as to cast nothing there, or to pick up no gold. A Rogue puts out the lamp, a Ranger sets snares, and a Paladin calls out one foe to fight alone. A Steward calls a strike, and nobody fights for "+STRIKE+" turns. Where there is a button for it, it is beside Wait."],
-   ["The areas","The Workings have roof beams, the Bloom has puffballs, the Archive has water, the Armory has powder kegs, and in the Vein the corridors move. All of it works on the creatures as well as on you. Tap a thing on the map to read what it does."],
-   ["Talking","The people who hold floors 3, 7, 11, 14, 18 and 20 can be talked into stopping. The papers you find say how. Walk up to one of these people and choose the line that fits, and they stop fighting. The wrong line makes it worse. Anyone you free leaves with you."],
-   ["Your dead","Characters you lose lie asleep on the floor where they fell, with their best thing and their power. If they wake, they fight you. Kill one and you get both. The power is weaker than it was, but costs nothing to use. You can carry three powers at most, your own among them. Or say their name and let them go, and they leave with you."],
-   ["Powers","The first time something should kill you, it does not. You get up with all your health and a power, and everything near you is thrown across the floor. That is called a trigger, and it happens once. An Ettin has two heads, and it happens once for each of them. How strong the power is depends on how dangerous that thing was and how deep you were. On floor 7 a power usually has a strength of about 2, on floor 14 about 6, and on floor 19 about 9, before your race and class make it stronger or weaker. No power can be stronger than 15."],
-   ["Floor "+TUNE.half+" and below","From floor "+TUNE.half+" down your blows and shots do half damage, and from floor "+TUNE.third+" only a third. Spells lose less: they do two thirds, and from floor "+TUNE.third+" half. For a while after you use a power it is different. With a power of strength 9 you do 100% damage and take 15% less. With one of strength 12 you do 125% and take 30% less. With a weak one you do 70%, and you take as much as ever. How long it lasts is on the power's own page. It lasts longest after a Stranger, Thinker, Trump or Tinker power, and shortest after a Brute or a Shaker. A strong power also comes back sooner. Use it at the start of a hard fight. Some things are never cut: what the power itself does, powder, grenades, falling roofs, anything that fights for you, and a Rogue's strike from hiding."],
+   ["Spells","If your class can cast, you learn a spell every few levels, and you choose which."],
+   ["Saving throws","A save is your chance to resist magic. It halves a bolt or a breath, and it stops anything that would frighten, stun, blind or hold you. Your chance is in your file, at Camp. Priests and Mages end up with the best, and Warriors with the worst. There is more magic on every floor from 9 down."],
+   ["Class rules","Each class you can start with has a trick of its own. A Warrior who kills keeps swinging. A Mage with no SP left pays in health. A Priest may take a vow on arriving at a floor, such as to cast nothing there, or to pick up no gold. A Rogue puts out the lamp, a Ranger sets snares, and a Paladin calls out one foe to fight alone. A Steward calls a strike, and nobody fights for "+STRIKE+" turns. Where there is a button for it, it is beside the big button."],
+   ["Strange starts","Three races at the end of the list do not play like the others. The Vacancy has no body: it steps onto things it has killed and gets into them. The Ring cannot walk: it calls a creature over to wear it. The Auditor gets XP at the stairs down for everything it saw and left alive. What they can do is under Power. Hold a finger on a creature to read what it would be worth to you."]]],
+  ["Powers","What saves your life, how strong it is, and how to use it.",[
+   ["Powers","The first time something would kill you, you get up again with all your health and a power, and everything near you is thrown across the floor. That is called a trigger, and it happens once. An Ettin has two heads, and it happens once for each of them. How strong the power is depends on how dangerous that thing was and how deep you were. On floor 7 a power usually has a strength of about 2, on floor 14 about 6, and on floor 19 about 9, before your race and class make it stronger or weaker. No power can be stronger than 15."],
    ["What brings which power","About two times in three, the kind of power comes from how you nearly died. "+causeTable()+" Otherwise it can be any of the twelve."],
-   ["The twelve kinds","A Mover jumps. A Shaker pulls and throws things about. A Brute takes less and hits harder. A Breaker walks through walls. A Master has others fight for them. A Tinker makes devices. A Blaster hurts things from a distance. A Thinker sees what is coming. A Striker lands a few very hard blows. A Changer takes another shape. A Trump stops creatures from casting, breathing fire and the like. A Stranger goes unseen. Two or three powers of each kind work in a way no other power does."],
+   ["The twelve kinds","A Mover jumps. A Shaker pulls and throws things about. A Brute takes less and hits harder. A Breaker walks through walls. A Master has others fight for them. A Tinker makes devices. A Blaster hurts things from a distance. A Thinker sees what is coming. A Striker lands a few very hard blows. A Changer takes another shape. A Trump stops creatures from casting, breathing fire and the like. A Stranger goes unseen."],
    ["Living with a power","A power does one thing when you use it, and another all the time. It has a cooldown, and nothing you wear can bring that below half. Most have a cost too. One hurts you a little each time, another uses up all your SP, and another only works if you have just moved. Two of the twelve kinds suit the class you started with, and two suit your race. A power of a kind that suits you is 4 stronger, and 8 stronger if it suits both. No kind suits a Human or an Ettin more than another. In a Human's hands any power is 2 stronger, on top of what the class gives. In an Ettin's hands it is 2 weaker, but an Ettin gets two. Warriors are the worst at this: a Brute or a Striker is no stronger for them, and any other is 3 weaker. Every class has its own way to get a power back sooner. You do not choose the power, but when it comes you can take back everything you have trained and every spell you have learned, once, and choose again to go with it."],
-   ["Hiding","Hiding with a Stranger's power or as a Breaker's mist lasts until it runs out or you attack, whichever is first. Use it to get away, or to get in one sure first blow. If a Stranger kills with that blow, the hiding goes on. The power only starts to cool once you can be seen. When mist ends, whatever was after you comes after you again, by the long way round, and you cannot rest for another "+MIST_THIN+" turns. THE FIRST TRIGGER always knows where you are, and so do a few others. A Stranger's power hides you from them, and nothing else does. WET ALEPH, on floor 11, finds you even then. If you are a Rogue you can put out your lamp. Then almost nothing notices you from more than three tiles away, and what was after you gives up once you are out of its sight. You cannot see further than three tiles yourself."],
-   ["The Watcher","The voice in square brackets. It talks about you, and it sends you a crate when you do something it likes. The dial on the title screen sets how much it says."],
-   ["Depth","There is a new area every 4 floors, with its own monsters, things to find and people. The creatures get tougher on every floor, slowly as far as floor 8, and fast after that. You are not meant to kill all of them. Leave the ones that sleep, and go round the ones you cannot beat. THE FIRST TRIGGER holds floor 20. To win, beat her, or talk her into stopping and walk out with everybody. She only comes with you if you have freed at least three others on the way."],
+   ["Floor "+TUNE.half+" and below","From floor "+TUNE.half+" down your blows and shots do half damage, and from floor "+TUNE.third+" only a third. Spells lose less: they do two thirds, and from floor "+TUNE.third+" half. For a while after you use a power it is different. With a power of strength 9 you do 100% damage and take 15% less. With one of strength 12 you do 125% and take 30% less. With a weak one you do 70%, and you take as much as ever. How long it lasts is on the power's own page. It lasts longest after a Stranger, Thinker, Trump or Tinker power, and shortest after a Brute or a Shaker. A strong power also comes back sooner. Use it at the start of a hard fight. Some things are never cut: what the power itself does, powder, grenades, falling roofs, anything that fights for you, and a Rogue's strike from hiding."],
+   ["Hiding","Hiding with a Stranger's power or as a Breaker's mist lasts until it runs out or you attack, whichever is first. Use it to get away, or to get in one sure first blow. If a Stranger kills with that blow, the hiding goes on. The power only starts to cool once you can be seen. When the mist lifts, whatever was after you comes again, by the long way round, and you cannot rest for another "+MIST_THIN+" turns. THE FIRST TRIGGER always knows where you are, and so do a few others. A Stranger's power hides you from them, and nothing else does. WET ALEPH, on floor 11, finds you even then. If you are a Rogue you can put out your lamp. Then almost nothing notices you from more than three tiles away, and what was after you gives up once you are out of its sight. You cannot see further than three tiles yourself."]]],
+  ["The mine","The five areas, stores, forges, strongrooms and named things.",[
+   ["The areas","The Workings have roof beams, the Bloom has puffballs, the Archive has water, the Armory has powder kegs, and in the Vein the corridors move. All of it works on the creatures as well as on you. Hold a finger on a thing on the map to read what it does."],
    ["The Store","There is a Company Store on every fourth floor, and sometimes on others. It sells gear, potions and ammunition, and it buys what you do not need. On every fourth floor it also sells rings that protect you from what kills people in the next area."],
-   ["Danger and loot","Beside the depth, ! is how dangerous this floor is for how deep it is, and $ is how much is lying about on it. Both go from 1 to 9, and 5 is usual. The $ is a ? until you have seen a third of the floor."],
-   ["Named things","Some things have a name and a history. Tap one to read about it. Cursed ones are stronger, and have a drawback. Some do something when you use them: wear one, then press Power. Each needs time to be ready again. There are limits. Gear and training add 8 speed at most. Gear that heals you when you hurt or kill something gives 3 health a turn at most. However good your armor is, a third of every blow that lands gets through."],
    ["Forges","From floor 3 on, a floor may have a forge with three jobs left in it. Anyone can melt a named thing down to put +1 on something they are wearing. Do that once and you can take up the Smith as a class, at Camp. A Smith finds more forges, can break one named thing to put its power into another, and in the end can make a named thing. Your later characters may find what you made."],
-   ["Strongrooms","From floor 5 down there is one strongroom in every area, on one of its four floors. The guards are creatures from much deeper floors, and most of them are asleep. By the door there is a plan of the place, and a rack where you can take two tools out of four. At the far end you can take one of three named things. A bell goes every "+BELL+" turns and wakes a few of the guards. Once you pick up a named thing, it goes every 9 turns. The stairs down are beside the way in. The Company put these rooms here to keep things away from THE FIRST TRIGGER. You do half damage to her, three quarters while you wear one thing from a strongroom, and all of it with two."],
-   ["Strange starts","Three races at the end of the list do not play like the others. The Vacancy has no body: it steps onto things it has killed and gets into them. The Ring cannot walk: it calls a creature over to wear it. The Auditor gets XP at the stairs down for everything it saw and left alive. What they can do is under Power. Tap a creature to read what it would be worth to you."],
-   ["Papers","The people who worked here left papers, five in each area. Together they say what happened, and some of them tell you what to say to the people you meet. The list is under Log, and it keeps every paper that any of your characters has found."]];
-  {const s=strangeHelp();if(s)rows.unshift(s)}
-  const L=el("mList");
-  for(const[a,b]of rows){
-    const r=document.createElement("div");r.className="row";
-    r.innerHTML="<b>"+a+"</b>"+'<div class="d">'+b+"</div>";
-    L.appendChild(r);
-  }
+   ["Strongrooms","From floor 5 down there is one strongroom in every area, on one of its four floors. The guards are creatures from much deeper floors, and most of them are asleep. By the door there is a plan of the place, and a rack where you can take two tools out of four. At the far end you can take one of three named things. A bell rings every "+BELL+" turns and wakes a few of the guards. Once you pick up a named thing, it rings every 9 turns. The stairs down are beside the way in. The Company put these rooms here to keep things away from THE FIRST TRIGGER. You do half damage to her, three quarters while you wear one thing from a strongroom, and all of it with two."],
+   ["Named things","Some things have a name and a history. Tap one in your pack to read about it. Cursed ones are stronger, and have a drawback. Some do something when you use them: make one ready in your pack, then press Power. After that it needs a while before it works again. There are limits. Gear and training add 8 speed at most. Gear that heals you when you hurt or kill something gives 3 health a turn at most. However good your armor is, a third of every blow that lands gets through."]]],
+  ["People and papers","Who you can talk to, your dead, and the Watcher.",[
+   ["Talking","The people who hold floors 3, 7, 11, 14, 18 and 20 can be talked into stopping. The papers you find say how. Walk up to one of these people and choose the line that fits, and they stop fighting. The wrong line makes it worse. Everyone you talk into it leaves with you."],
+   ["Papers","The people who worked here left papers, five in each area. Together they say what happened, and some of them tell you what to say to the people you meet. The list is under Log, and it keeps every paper that any of your characters has found."],
+   ["Your dead","Characters you lose lie asleep on the floor where they fell, with their best thing and their power. If they wake, they fight you. Kill one and you get both. The power is weaker than it was, but costs nothing to use. You can carry three powers at most, your own among them. Or say their name and let them go, and they leave with you."],
+   ["The Watcher","The voice in square brackets. It talks about you, and it sends you a crate when you do something it likes. How much it says is under Settings."]]]]}
+function openHelp(ch,back){
+  if(typeof back==="function")HELPBACK=back;else if(typeof ch!=="number")HELPBACK=null;
+  const P=helpPages(),L=el("mList");
+  const go=(h,d,f)=>{const r=document.createElement("div");r.className="row pickable"+(d?"":" next");r.innerHTML="<b>"+h+"</b>"+(d?'<div class="d">'+d+"</div>":"");r.onclick=f;L.appendChild(r)};
+  if(typeof ch!=="number"||!P[ch]){
+    openModal("HOW TO PLAY",HELPBACK);
+    {const s=strangeHelp();if(s)mrow(L,s[0],s[1])}
+    P.forEach((c,i)=>go(c[0],c[1],()=>openHelp(i)));
+    return}
+  openModal(P[ch][0].toUpperCase(),()=>openHelp(null,HELPBACK));L.scrollTop=0;
+  for(const[a,b]of P[ch][2])mrow(L,a,b);
+  if(P[ch+1])go("Next: "+P[ch+1][0],"",()=>openHelp(ch+1));
+}
+/* ---- the page about the Home Screen, for Safari on an iPhone. Once it runs from there it is not needed */
+const inSafari=()=>"standalone" in navigator&&!navigator.standalone;
+function openHome(){
+  lsSet("uh2hint","1");refreshHint();
+  openModal("ON YOUR HOME SCREEN",openSettings);const L=el("mList");
+  mrow(L,"What it changes","The game gets the whole screen, and it also starts without a network.");
+  mrow(L,"It keeps your game safer","If you use Safari for seven days without opening this game, Safari deletes what the game has stored. It leaves a game on the Home Screen alone.");
+  {const r=document.createElement("div");r.className="row";
+   r.innerHTML='<b>1. Take your game with you</b><div class="d">The one on the Home Screen starts empty, so copy yours first. The page is called Move to another phone. Press Copy everything there.</div>';
+   const b=document.createElement("button");b.className="wide";b.textContent="Go to that page";b.onclick=openMove;r.appendChild(b);L.appendChild(r)}
+  mrow(L,"2. Put it there","In Safari, tap the three dots beside the address and then Share. If there are no dots, tap the square with an arrow pointing up. Scroll down, tap Add to Home Screen, and then Add.");
+  mrow(L,"3. Paste it","Open Underhalls from the Home Screen. Go to Settings, then Move to another phone, and press Paste.");
+}
+function refreshHint(){const b=el("btnHint");if(b)b.style.display=inSafari()&&!lsGet("uh2hint")?"":"none"}
+/* ---- how big the text is. The buttons and the bars in the game grow half as much, or they would not fit */
+const TEXTS=[["Normal",1],["Large",1.15],["Larger",1.3]];
+let TEXT=1;
+function setText(v){
+  TEXT=TEXTS.some(t=>t[1]===v)?v:1;
+  const st=document.documentElement.style;st.setProperty("--fs",TEXT);st.setProperty("--fc",1+(TEXT-1)/2);
+  if(G)onResize();
 }
 /* ============ inspection & records ============ */
 const BKEY={hit:"to hit",dmg:"damage",ac:"AC",stealth:"stealth",save:"saves",regen:"regen",
@@ -8604,13 +8730,13 @@ function openPoolModal(id){
     const need=xpNeedPool(id,pl.lvl),togo=Math.max(0,need-pl.xp);
     const w=clamp(Math.round(100*pl.xp/Math.max(1,need)),0,100);
     const r=document.createElement("div");r.className="row";
-    r.innerHTML='<b style="font-size:16px">LEVEL '+pl.lvl+(id===orgPoolId()?" · origin":"")+(pl.merged?" · merged":"")+"</b>"+
+    r.innerHTML='<b style="font-size:calc(17px*var(--fs,1))">LEVEL '+pl.lvl+(id===orgPoolId()?" · your first class":"")+(pl.merged?" · merged":"")+"</b>"+
       '<div class="sbar" style="margin:6px 0 4px;height:12px"><div class="sfill" style="width:'+w+'%"></div></div>'+
       '<div class="d">'+pl.xp+" / "+need+" banked · <b style=\"color:var(--acc)\">"+togo+" to level "+(pl.lvl+1)+
-      "</b> · ⌁ "+(p.unb[id]||0)+" unbanked waiting at camp</div>";
+      "</b> · "+(p.unb[id]||0)+" XP waiting to be banked at Camp</div>";
     L.appendChild(r);
   }
-  if(id===orgPoolId())mrow(L,"Origin pool","Sets how much HP and SP you gain, which spells you know and how well you fight.");
+  if(id===orgPoolId())mrow(L,"Your first class","Sets how much HP and SP you gain, which spells you know and how well you fight.");
   if(pl.merged)mrow(L,"Made of",poolSrc(id).map(c=>POOLS[c].n).join(" and "));
   {const fed=poolSrc(id).map(c=>FED[c]).filter(Boolean);
    mrow(L,"Fed by",(id===orgPoolId()?["every kill"]:[]).concat(fed).join("; ")+(id===orgPoolId()?"":"; and a quarter of every kill"));}
@@ -8626,9 +8752,9 @@ function openUnbModal(){
   const p=G.p;
   openModal("XP NOT BANKED YET");
   const L=el("mList");
-  mrow(L,"⌁ "+totalUnbanked()+" total","It becomes class XP when you rest or host at Camp. If you die, you lose it. Some monsters can drain it.");
+  mrow(L,totalUnbanked()+" XP in all","It becomes class XP when you rest or host at Camp. If you die, you lose it. Some monsters can drain it.");
   for(const id in p.unb)if(p.unb[id]>0)
-    mrow(L,(p.pools[id]&&(p.pools[id].fork||(POOLS[id]?POOLS[id].n:id)))||id,"⌁ "+p.unb[id]);
+    mrow(L,(p.pools[id]&&(p.pools[id].fork||(POOLS[id]?POOLS[id].n:id)))||id,p.unb[id]+" XP");
   const mult=Math.min(1.5,1+0.02*p.batch.size);
   mrow(L,"Variety bonus x"+mult.toFixed(2),p.batch.size+" different kinds killed since you last banked (x1.50 at most).");
 }
@@ -8646,7 +8772,7 @@ function openMe(){
   {const R=readingLines();if(R.length)mrow(L,"Your three cards",R.join("<br>"));}
   mrow(L,"Body",p.hp+"/"+p.mhp+" HP · "+p.sp+"/"+p.msp+" SP · speed "+(pspd()>=0?"+":"")+pspd());
   if(p.ex.body){const b=p.ex.body;mrow(L,isRing()?"Who is wearing you":"What you are in",capz(b.w.n)+", "+b.hp+"/"+b.mhp+" health. "+bodyLine(b.w)+(isRing()?" It wears out: its full health goes down with every turn.":" It does not heal, and what you drink does nothing for it."))}
-  if(auditing())mrow(L,"The book",inBook().length+" on this floor, worth ⌁ "+tally().xp+" at the stairs down. Left alive so far: "+(p.ex.count||0)+"."+(G.fx.sig?" Pages signed: "+G.fx.sig+" of 3.":""));
+  if(auditing())mrow(L,"The book",inBook().length+" on this floor, worth "+tally().xp+" XP at the stairs down. Left alive so far: "+(p.ex.count||0)+"."+(G.fx.sig?" Pages signed: "+G.fx.sig+" of 3.":""));
   mrow(L,"In a fight","AC "+playerAC()+" · DR "+drTotal()+" · +"+meleeSkill()+" to hit · "+bonus("critc")+"% crit · "+Math.round(saveChance()*100)+"% saves");
   {const l=Object.keys(p.ex.paid||{});if(p.org.id==="steward")mrow(L,"The sick fund",l.length?l.length+(l.length>1?" kinds have":" kind has")+" paid into it: +"+l.length*SICK+" maximum health"+(got("card")?", and they do a third less damage to you":"")+". "+capz(l.map(n=>named(n)?The(n):n).join(", "))+".":"No kind of creature has paid into it yet.")}
   mrow(L,"Training",waysNow().map((P,i)=>P.n+" "+pips(p.ex.tr[i],P.r.length)).join("<br>")+(p.ex.tp?"<br>"+p.ex.tp+(p.ex.tp>1?" steps":" step")+" to take, under Camp.":""));
@@ -8664,7 +8790,7 @@ function openMe(){
    mrow(L,"Carried on you",parts.length?parts.join("<br>"):"Nothing readied.");}
   {const ids=activePools();
    for(const id of ids){const pl=p.pools[id];
-     mrow(L,(pl.fork||(POOLS[id]?POOLS[id].n:id))+" "+pl.lvl+(id===orgPoolId()?" (origin)":""),
+     mrow(L,(pl.fork||(POOLS[id]?POOLS[id].n:id))+" "+pl.lvl+(id===orgPoolId()?" (your first class)":""),
        pl.xp+" / "+xpNeedPool(id,pl.lvl)+" to next"+(id===orgPoolId()?" · every kill feeds this one":" · its own work, and a quarter of every kill"));}
    if(ids.length<3)mrow(L,"Open slots","Class slots still empty: "+(3-ids.length)+". Work you do puts classes on offer. Take one up from Camp.");}
   {const ub=totalUnbanked();
@@ -8776,7 +8902,7 @@ function openMonModal(m){
   if(words.length)mrow(L,"Traits",capz(words.join(", "))+".");
   {const o=tieOf(m),n=o&&m.tieT-p.turn;if(o)mrow(L,"On one account with "+the(o.def.n),"For "+n+" more turn"+(n>1?"s":"")+", whatever hurts one of them hurts the other as much. "+(m.broke?"This one has no health left. It dies when the other one does, or when the time is up.":m.tieLo?"This one had less health, so it cannot die first.":"This one had more health. The other one cannot die before it does."))}
   if(foe(m)){
-    if(auditing()&&countable(m))mrow(L,m.bk?"In the book":"Not in the book yet",(m.bk?"":"You have to see it for yourself. ")+"If it is still alive when you take the stairs down, it pays ⌁ "+bookWorth(m)+(famous(m)?". A kill pays a quarter of that.":m.bkN?". It knows you are here. If it did not, it would pay four times that.":m.ok?", which is four times a kill. Stamped: in order.":", which is four times a kill: it has not noticed you."));
+    if(auditing()&&countable(m))mrow(L,m.bk?"In the book":"Not in the book yet",(m.bk?"":"You have to see it for yourself. ")+"If it is still alive when you take the stairs down, it pays "+bookWorth(m)+" XP"+(famous(m)?". A kill pays a quarter of that.":m.bkN?". It knows you are here. If it did not, it would pay four times that.":m.ok?", which is four times a kill. Stamped: in order.":", which is four times a kill: it has not noticed you."));
     if(isRing())mrow(L,"If you called it",callable(m)?Math.round(100*callOdds(m))+"% likely to listen, as it is now. It would have "+(Math.ceil(m.hp)+hostAdd())+" health with you on. "+bodyLine(d):"It cannot put on a ring.");
     if(vacant())mrow(L,"What it would leave",hasBody(m)?"Something to get into, with "+bodyWorth(m)+" health in it. "+bodyLine(d):"Nothing you could get into.")}
   if(striking()&&!m.ally&&!F.shop)mrow(L,"On strike","It does nothing for "+(G.fx.strike.till-G.p.turn)+" more turns. Walk into it to change places.");
@@ -8791,7 +8917,7 @@ function openMonModal(m){
   const k=p.killCt[d.n]||0;
   const kn=killK(d),val=auditing()?Math.max(1,Math.floor(killWorth(d)*BOOK_KILL)):killWorth(d);
   mrow(L,"Your record: "+k+" killed",
-    kn===0?(k?"New again in this area":"First kill")+" pays "+(behv("firstx")?"triple":"double")+": ⌁ "+val+".":"You have killed some already, so it pays x"+killMult(kn).toFixed(2)+": ⌁ "+val+" now.");
+    kn===0?(k?"New again in this area":"First kill")+" pays "+(behv("firstx")?"triple":"double")+": "+val+" XP.":"You have killed some already, so it pays x"+killMult(kn).toFixed(2)+": "+val+" XP now.");
 }
 function openBestiary(){
   openModal("LEDGER OF KILLS");
@@ -8806,13 +8932,13 @@ function openBestiary(){
     const val=killWorth(d);
     const F=d.fl,w=[];
     if(F.pack)w.push("pack");if(F.pois)w.push("venom");if(F.undead)w.push("undead");
-    if(F.invis)w.push("unseen");if(F.breath)w.push("breath");if(F.drainX)w.push("drains ⌁");
+    if(F.invis)w.push("unseen");if(F.breath)w.push("breath");if(F.drainX)w.push("drains XP");
     if(F.drainH)w.push("drains life");if(F.regen)w.push("regen");if(F.phase)w.push("phases");
     if(F.summon)w.push("summons");if(F.thief)w.push("thief");if(F.caster)w.push("casts");
     if(F.shoot)w.push("shoots");
     const band=F.boss?"floor 20":F.uq?"floor "+d.d[0]:"floors "+d.d[0]+" to "+d.d[1];
     mrow(L,'<span style="color:'+d.c+'">'+d.g+"</span> "+d.n+" ×"+k,
-      band+" · worth ⌁ "+val+" now"+(w.length?" · "+w.join(", "):""));
+      band+" · worth "+val+" XP now"+(w.length?" · "+w.join(", "):""));
   }
 }
 /* ============ saving ============ */
@@ -8841,7 +8967,14 @@ function snapshotG(){
        found:p.found,codex:p.codex,visSeen:p.visSeen,name:p.name||"",orgPool:p.orgPool||null,shards:p.shards||[],shardI:(p.shards&&p.shard)?Math.max(0,p.shards.indexOf(p.shard)):0,bgId:(p.bg?p.bg.id:null),prtSeen:p.prtSeen||{},killCt:p.killCt||{},killStr:p.killStr||{},god:(p.god===undefined?null:p.god),piety:p.piety||0,godCd1:p.godCd1||0,godCd2:p.godCd2||0,godG:p.godG||0,godK:p.godK||0,evolved:p.evolved,
        x:p.x,y:p.y,hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp}}});
 }
-function saveGame(){if(!G||G.over)return;lsSet(SAVEKEY,snapshotG())}
+let SAVET=0,NOROOM=0;
+function saveGame(){
+  if(!G||G.over)return;
+  if(lsSet(SAVEKEY,snapshotG()))NOROOM=0;
+  else if(!NOROOM&&el("game").classList.contains("on")&&!el("modal").classList.contains("on")){NOROOM=1;notStored()}
+}
+/* a moment after you did something: the phone may close the game at any time */
+function saveSoon(){if(!SAVET)SAVET=setTimeout(()=>{SAVET=0;saveGame()},600)}
 function leaveToTitle(){
   if(G&&!G.over){saveGame();if(typeof saveMeta==="function")saveMeta();}
   el("modal").classList.remove("on");
@@ -8851,7 +8984,7 @@ function leaveToTitle(){
 function restoreG(str,quiet){
   if(!quiet)UNDO.length=0;
   const d=JSON.parse(str);
-  TONE=d.tone!==undefined?d.tone:3;
+  if(lsGet("uh2tone")===null)TONE=d.tone!==undefined?d.tone:3;
   const g=d.g,rp=g.p;
   const p={race:rp.race,org:rp.org,st:rp.st,gold:rp.gold,kills:rp.kills,turn:rp.turn,
     inv:rp.inv,eq:{},status:Object.assign({},NEWST,rp.status),ex:Object.assign(newEx(),rp.ex),shard:null,trig:rp.trig||null,
@@ -8885,28 +9018,172 @@ function restoreG(str,quiet){
   show("game");sizeCanvas();fov();renderAll();
   msg("You are back where you left off.","mg-sys");
 }
+/* who is waiting in the automatic save, read without opening it */
+function savedWho(s){
+  s=s||lsGet(SAVEKEY);if(!s)return null;
+  try{const g=JSON.parse(s).g,p=g.p,on=k=>p.eqIdx&&p.eqIdx[k]>=0&&p.inv[p.eqIdx[k]]||{},pl=p.pools[p.orgPool&&p.pools[p.orgPool]?p.orgPool:p.org.id];
+    return{name:p.name||"Somebody",race:p.race.name,org:p.org.name,kind:p.race.name+" "+p.org.name,lvl:pl?pl.lvl:1,depth:g.depth,hp:p.hp,mhp:p.mhp,turn:p.turn,won:!!g.won,
+      gear:{race:p.race.id,evolved:p.evolved,w:on("w").k||null,b:on("b").k||null,a:on("a").k||null,s:on("s").k||null,c:!!on("c").t}}}
+  catch(e){return{bad:1,name:"A game"}} // there is something, and it cannot be read
+}
 function refreshContinue(){
-  const b=el("btnCont");if(b)b.style.display=lsGet(SAVEKEY)?"":"none";
+  const b=el("btnCont");if(!b)return;
+  const w=savedWho(),n=el("btnNew");
+  b.style.display=w?"":"none";el("tag").style.display=w?"none":"";n.className=w?"second":"primary";
+  if(w&&w.bad)b.innerHTML="<span><i>CONTINUE</i><b>A saved game</b>It cannot be read. Tap to see what you can do.</span>";
+  else if(w)b.innerHTML='<span class="who">'+portraitHTML(68,w.gear)+'</span><span><i>CONTINUE</i><b>'+w.name+"</b>"+w.kind+", level "+w.lvl+"<br>Floor "+w.depth+", "+w.hp+" of "+w.mhp+" health</span>";
+  if(tOn()){el("icHelp").innerHTML=sprHTML("it_book",32);el("icBoard").innerHTML=sprHTML("altar0",32)}
+}
+/* the first slot with nothing in it, or 0 */
+function freeSlot(){for(let i=1;i<=SLOTN;i++)if(!lsGet(slotKey(i)))return i;return 0}
+function inSlot(s){for(let i=1;i<=SLOTN;i++)if(lsGet(slotKey(i))===s)return i;return 0}
+function slotMeta(w){return JSON.stringify({t:Date.now(),n:w.name,race:w.race||"",org:w.org||"",depth:w.depth||0,lvl:w.lvl||0,turn:w.turn||0,won:!!w.won,bad:w.bad?1:0})}
+function whoLine(w){return w.bad?"It cannot be read.":w.kind+", level "+w.lvl+", on floor "+w.depth+"."}
+/* something is about to take the place of the game that is saved by itself: ask first.
+   goOn: what "go on" does. gone: what happens if you give the old one up */
+function makeRoom(then,gone,goOn){
+  const s=lsGet(SAVEKEY),w=savedWho();if(!w||inSlot(s)){then();return}
+  const o=[],free=freeSlot(),n=w.bad?"it":w.name;
+  if(goOn)o.push({label:w.bad?"Look at it":"Go on with "+n,desc:whoLine(w),fn:goOn});
+  if(free)o.push({label:"Keep "+n+" for later",desc:"The game goes into slot "+free+", under Saved games.",fn:()=>{
+    if(!lsSet(slotKey(free),s)){toast("This phone has no room for another game");return}
+    lsSet(slotMKey(free),slotMeta(w));then()}});
+  o.push({label:w.bad?"Do without it":"Give "+n+" up",desc:gone,fn:then});
+  o.push({label:"Cancel",desc:"Everything stays as it is.",fn:()=>{}});
+  choiceModal(w.bad?"THERE IS A GAME HERE ALREADY":w.name.toUpperCase()+" IS STILL DOWN THERE",o);
+}
+function askNew(){makeRoom(startCreate,"You start somebody new, and cannot come back to this one.",tryContinue)}
+/* opens a saved game. If that does not work, everything stays as it was */
+function tryOpen(s){
+  const was=G,on=["game","create","sheet","end"].find(i=>el(i).classList.contains("on"))||"title";
+  try{restoreG(s);return true}
+  catch(e){
+    G=was;show(on);if(G&&on==="game")renderAll();
+    wontOpen(s);return false}
+}
+function wontOpen(s){
+  openModal("THIS GAME DID NOT OPEN");const L=el("mList");
+  mrow(L,"Nothing has been deleted","The game is still stored on this phone, and a later version of Underhalls may be able to open it.");
+  copyRow(L,()=>s,"Copy it",'<b>To be safe</b><div class="d">Copy it as text, and keep the text somewhere.</div>');
+}
+function notStored(){
+  openModal("THIS GAME IS NOT BEING SAVED");const L=el("mList");
+  mrow(L,"The phone will not store it","It may be full. If you close Underhalls now, the game is lost.");
+  copyRow(L,gameNow,"Copy it",'<b>Before you stop playing</b><div class="d">Copy the game as text, and keep the text somewhere. You can paste it again under Settings, Move to another phone.</div>');
 }
 function tryContinue(){
   const s=lsGet(SAVEKEY);
-  if(!s)return;
-  try{restoreG(s)}catch(e){lsDel(SAVEKEY);refreshContinue()}
+  if(s)tryOpen(s);else refreshContinue();
 }
-function openSaveCode(){
-  openModal("SAVE CODE");
-  const L=el("mList");
-  mrow(L,"Portable save","Copy this text to keep a save outside the browser. Paste a code below and press Load to restore it. Dying deletes the automatic save, but not a code you have copied.");
-  const ta=document.createElement("textarea");
-  ta.value=lsGet(SAVEKEY)||(G&&!G.over?snapshotG():"");
-  L.appendChild(ta);
-  const row=document.createElement("div");row.className="actrow";
-  const b1=document.createElement("button");b1.textContent="Load code";
-  b1.onclick=()=>{try{restoreG(ta.value.trim());closeModal()}catch(e){ta.value="That code does not work."}};
-  const b2=document.createElement("button");b2.textContent="Refresh from game";
-  b2.onclick=()=>{if(G&&!G.over)ta.value=snapshotG()};
-  row.appendChild(b1);row.appendChild(b2);
-  L.appendChild(row);
+/* ============ everything on this phone, as text ============ */
+const B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function sumOf(b){let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619);return(h>>>0).toString(36)}
+/* a saved game is 30,000 letters, most of it map. This makes it a good deal shorter:
+   every piece of text that came before gets a number, and the numbers are packed six bits to a letter */
+function squeeze(s){
+  const b=new TextEncoder().encode(s),D=new Map();
+  let next=256,w=9,acc=0,n=0,out="",k=b[0];
+  const put=c=>{acc=acc<<w|c;n+=w;while(n>=6){n-=6;out+=B64[acc>>n&63]}acc&=(1<<n)-1};
+  for(let i=1;i<b.length;i++){
+    const q=k*256+b[i],f=D.get(q);
+    if(f!==undefined){k=f;continue}
+    put(k);
+    if(next<65536){D.set(q,next++);if(next>1<<w&&w<16)w++}
+    k=b[i];
+  }
+  put(k);if(n)out+=B64[acc<<6-n&63];
+  return"UH1-"+sumOf(b)+"-"+out+"-";
+}
+function unsqueeze(t){
+  const from=[],last=[],out=[];let w=9,acc=0,n=0,i=0,old=-1,next=256;
+  const get=()=>{while(n<w){if(i>=t.length)return-1;acc=acc<<6|B64.indexOf(t[i++]);n+=6}n-=w;const c=acc>>n;acc&=(1<<n)-1;return c};
+  const spell=c=>{const r=[];while(c>=256){r.push(last[c]);c=from[c]}r.push(c);return r.reverse()};
+  for(;;){
+    if(old>=0&&next<65536&&next+1>1<<w&&w<16)w++; // the writer is always one number ahead
+    const c=get();if(c<0)break;
+    let r;
+    if(old<0)r=[c];
+    else{
+      const o=spell(old);
+      if(c<next)r=spell(c);else if(c===next)r=o.concat(o[0]);else throw Error("broken");
+      if(next<65536){from[next]=old;last[next]=r[0];next++}
+    }
+    for(const x of r)out.push(x);old=c;
+  }
+  return Uint8Array.from(out);
+}
+/* what is in a piece of text: {s}, or {err} with what is wrong with it */
+function readCode(t){
+  t=String(t||"");
+  const a=t.indexOf('{"v":1'),z=t.lastIndexOf("}"); // before v27 the text was the save itself
+  let s=a>=0&&z>a?t.slice(a,z+1):null;
+  if(!s){
+    const m=t.replace(/[\s\u200b-\u200d\u2060\ufeff]+/g,"").match(/UH1-([0-9a-z]+)-([A-Za-z0-9+\/]*)(-?)/);
+    if(!m)return{err:t.trim()?"There is no game in that text.":"There was nothing to paste. Copy the game first."};
+    try{const b=unsqueeze(m[2]);if(m[3]&&sumOf(b)===m[1])s=new TextDecoder().decode(b)}catch(e){}
+    if(!s)return{err:"Part of the text is missing. Copy all of it, from UH1 to the last dash."};
+  }
+  return/</.test(s)?{err:"There is no game in that text."}:{s}; // no name or thing in the game has that sign, and a page could run it
+}
+function gameNow(){if(G&&!G.over){saveGame();return snapshotG()}return lsGet(SAVEKEY)}
+const jsn=(s,d)=>{try{const v=JSON.parse(s);return v===null?d:v}catch(e){return d}};
+/* the game you are in, the ones in the slots, and what your characters left behind */
+function allOfIt(){
+  const o={v:2,now:jsn(gameNow(),0),meta:META,board:jsn(lsGet("uh2board"),[]),fallen:fallen(),slots:[]};
+  for(let i=1;i<=SLOTN;i++){const s=jsn(lsGet(slotKey(i)),0);if(s)o.slots.push([s,jsn(lsGet(slotMKey(i)),0)])}
+  return JSON.stringify(o);
+}
+/* puts what came from the other phone together with what is here, so that pasting it twice does no harm */
+function takeIn(o){
+  const a=META,b=o.meta||{},m=Object.assign({},b,a),max=k=>m[k]=Math.max(a[k]||0,b[k]||0);
+  ["tries","deep","bank","rev","pat"].forEach(max);
+  m.wins=(a.wins||[]).map((w,i)=>Math.max(w,(b.wins||[])[i]||0));
+  for(const k of["notes","areas","below"])if(a[k]||b[k])m[k]=Object.assign({},b[k],a[k]);
+  if(a.made||b.made)m.made=(b.made||[]).filter(x=>!(a.made||[]).some(y=>y.it.art===x.it.art)).concat(a.made||[]).slice(-5);
+  META=m;saveMeta();
+  const both=(x,y)=>x.concat(y.filter(e=>!x.some(f=>f.n===e.n&&f.when===e.when)));
+  lsSet("uh2board",JSON.stringify(both(jsn(lsGet("uh2board"),[]),o.board||[]).sort((A,B)=>(B.won-A.won)||(B.depth-A.depth)||(B.kills-A.kills)||(B.gold-A.gold)).slice(0,10)));
+  layOut(both(fallen(),o.fallen||[]));
+  let left=0;
+  for(const[g,w]of o.slots||[]){const s=JSON.stringify(g);if(inSlot(s))continue;
+    const i=freeSlot();if(!i||!lsSet(slotKey(i),s)){left++;continue}
+    lsSet(slotMKey(i),JSON.stringify(w||{t:Date.now()}))}
+  return left;
+}
+function takeCode(t,say){
+  const c=readCode(t);if(c.err){say(c.err);return}
+  const o=jsn(c.s,{}),all=o.v===2,s=all?o.now?JSON.stringify(o.now):null:c.s;
+  const go=()=>{
+    const left=all?takeIn(o):0;
+    if(s&&tryOpen(s)){closeModal();saveGame()}else if(!s){closeModal();show("title")}
+    if(left)toast(left+(left>1?" games":" game")+" found no free slot");
+  };
+  if(!s||s===lsGet(SAVEKEY))go();else makeRoom(go,"The game you paste takes its place, and you cannot come back to this one.");
+}
+/* a button that copies text and says so. Where the phone does not allow it, the text comes up to be copied by hand */
+function copyRow(L,what,label,head){
+  const r=document.createElement("div");r.className="row";r.innerHTML=head||"";
+  const b=document.createElement("button");b.className="wide";b.textContent=label;
+  const done=()=>{b.textContent="Copied";b.classList.add("done")};
+  const byHand=t=>{const x=document.createElement("textarea");x.value=t;x.readOnly=true;r.appendChild(x);b.textContent="Hold the text, then Select All and Copy";
+    try{x.focus();x.setSelectionRange(0,t.length);if(document.execCommand("copy"))done()}catch(e){}};
+  b.onclick=()=>{const s=what();if(!s)return;const t=squeeze(s);
+    try{navigator.clipboard.writeText(t).then(done,()=>byHand(t))}catch(e){byHand(t)}};
+  r.appendChild(b);L.appendChild(r);
+}
+function openMove(){
+  openModal("MOVE TO ANOTHER PHONE",openSettings);
+  const L=el("mList"),w=savedWho(gameNow());let n=0;for(let i=1;i<=SLOTN;i++)if(lsGet(slotKey(i)))n++;
+  copyRow(L,allOfIt,"Copy everything",'<b>1. Copy it here</b><div class="d">'+capz([w&&!w.bad?w.name+" on floor "+w.depth:"",n?n+(n>1?" games":" game")+" in the slots":"","your past runs, the XP you have banked and the papers you have found"].filter(Boolean).join(", "))+". It becomes one long piece of text. If it is going to another phone, send it there in a message to yourself.</div>");
+  const r=document.createElement("div");r.className="row";
+  r.innerHTML='<b>2. Paste it there</b><div class="d">Open Underhalls in the new place, come to this page and press Paste.</div>';
+  const b=document.createElement("button"),no=document.createElement("div"),x=document.createElement("textarea"),o=document.createElement("button");let up=0;
+  const box=()=>{if(up++)return;x.setAttribute("placeholder","Paste the text here");r.appendChild(x);r.appendChild(o)},say=t=>{no.textContent=t;box()};
+  b.className="wide";b.textContent="Paste";no.className="d bad";o.className="wide";o.textContent="Open what is in the box";
+  o.onclick=()=>takeCode(x.value,say);
+  b.onclick=()=>{no.textContent="";try{navigator.clipboard.readText().then(t=>takeCode(t,say),()=>say("Paste the text into this box instead."))}catch(e){say("Paste the text into this box instead.")}};
+  r.appendChild(b);r.appendChild(no);L.appendChild(r);
+  mrow(L,"What was there before","Past runs, XP and papers are added to what the new place already has. Nothing there is deleted.");
 }
 /* ============ save slots ============ */
 const SLOTN=10;
@@ -8920,51 +9197,40 @@ function agoStr(t){
   return Math.round(s/86400)+" days ago";
 }
 function saveToSlot(i){
-  if(!G||G.over)return;
-  const m={t:Date.now(),n:G.p.name||"",race:G.p.race.name,org:G.p.org.name,depth:G.depth,lvl:charLvl(),turn:G.p.turn,won:!!G.won};
-  if(!lsSet(slotKey(i),snapshotG())){toast("The save did not work");return}
-  lsSet(slotMKey(i),JSON.stringify(m));
+  const s=gameNow(),w=savedWho(s);if(!w)return;
+  if(!lsSet(slotKey(i),s)){toast("This phone has no room for another game");return}
+  lsSet(slotMKey(i),slotMeta(w));
   toast("Saved in slot "+i,"ach");
   openSlots();
 }
 function loadSlot(i){
-  const s=lsGet(slotKey(i));
-  if(!s)return;
-  if(G&&!G.over){
-    if(!confirm("Load slot "+i+"? Your current descent stays in the autosave."))return;
-    saveGame();
-  }
-  try{restoreG(s);closeModal()}catch(e){toast("That slot could not be loaded")}
+  const s=lsGet(slotKey(i));if(!s)return;
+  if(G&&!G.over)saveGame();
+  makeRoom(()=>{if(tryOpen(s)){closeModal();saveGame()}},"The game from slot "+i+" takes its place, and you cannot come back to this one.");
 }
-function openSlots(){
-  openModal("SAVE SLOTS");
-  const L=el("mList");
-  const inGame=!!(G&&!G.over);
-  mrow(L,"Ten slots","Slots are kept when you die. The automatic save is not. "+(inGame?"Save this descent, or load another.":"Load a stored descent."));
+/* a question with one answer that does something, and one that takes you back */
+function sureOf(title,yes,desc,fn,back){choiceModal(title,[{label:yes,desc,fn},{label:"Cancel",desc:"Everything stays as it is.",fn:back}])}
+let SLOTBACK=null;
+function openSlots(back){
+  if(typeof back==="function")SLOTBACK=back;
+  openModal("SAVED GAMES",SLOTBACK);
+  const L=el("mList"),w=savedWho(gameNow());
+  mrow(L,"The game you are playing",(w?(w.bad?"":w.name+", ")+whoLine(w):"There is none at the moment.")+" It is saved by itself, after everything you do. When the character dies, it is deleted.");
+  mrow(L,"The slots","A game in a slot stays there until you delete it, even if the character dies.");
+  let any=0;
   for(let i=1;i<=SLOTN;i++){
-    const s=lsGet(slotKey(i));
-    let m=null;if(s){try{m=JSON.parse(lsGet(slotMKey(i)))}catch(e){}}
+    const s=lsGet(slotKey(i));if(s)any++;else if(!w)continue;
+    const m=s&&jsn(lsGet(slotMKey(i)),null),who=m&&m.n||"a saved game";
     const r=document.createElement("div");r.className="row";
-    const head=s?("Slot "+i+": "+(m?((m.n?m.n+" \u00b7 ":"")+m.race+" "+m.org+(m.won?" \u2605":"")):"saved game")):("Slot "+i+": empty");
-    const d=s&&m?("Depth "+m.depth+" \u00b7 level "+m.lvl+" \u00b7 turn "+m.turn+" \u00b7 "+agoStr(m.t)):"";
-    r.innerHTML="<b>"+head+"</b>"+(d?'<div class="d">'+d+"</div>":"");
+    r.innerHTML="<b>"+i+". "+(s?who.replace(/^a /,"A ")+(m&&m.won?" \u2605":""):"Empty")+"</b>"+(m&&m.t?'<div class="d">'+(m.bad?"It cannot be read":(m.race+" "+m.org).trim()+", level "+m.lvl+", floor "+m.depth)+", saved "+agoStr(m.t)+"</div>":"");
     const ar=document.createElement("div");ar.className="actrow";
-    if(inGame){
-      const bs=document.createElement("button");bs.textContent=s?"Overwrite":"Save here";
-      bs.onclick=ev=>{ev.stopPropagation();if(s&&!confirm("Overwrite slot "+i+"?"))return;saveToSlot(i)};
-      ar.appendChild(bs);
-    }
-    if(s){
-      const bl=document.createElement("button");bl.textContent="Load";
-      bl.onclick=ev=>{ev.stopPropagation();loadSlot(i)};
-      ar.appendChild(bl);
-      const bd=document.createElement("button");bd.textContent="Delete";
-      bd.onclick=ev=>{ev.stopPropagation();if(!confirm("Delete slot "+i+"?"))return;lsDel(slotKey(i));lsDel(slotMKey(i));openSlots()};
-      ar.appendChild(bd);
-    }
-    if(ar.children.length)r.appendChild(ar);
-    L.appendChild(r);
+    const mk=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.onclick=ev=>{ev.stopPropagation();f()};ar.appendChild(b)};
+    if(s)mk("Play",()=>loadSlot(i));
+    if(w)mk(s?"Replace":"Save here",()=>s?sureOf("REPLACE SLOT "+i+"?","Replace "+who,"The game you are playing goes into slot "+i+". You cannot get the one that is there now back.",()=>saveToSlot(i),openSlots):saveToSlot(i));
+    if(s)mk("Delete",()=>sureOf("DELETE SLOT "+i+"?","Delete "+who,"You cannot get this game back.",()=>{lsDel(slotKey(i));lsDel(slotMKey(i));openSlots()},openSlots));
+    r.appendChild(ar);L.appendChild(r);
   }
+  if(!w&&!any)mrow(L,"All ten are empty","While you are playing you can put your game into one: Menu, Saved games.");
 }
 /* ============ character creation ============ */
 let CR=null;
@@ -8973,31 +9239,35 @@ function startCreate(){
   CR={step:0,raceI:0,orgI:0,rolls:rollStats()};
   show("create");renderCreate();
 }
-function renderCreate(){
+function renderCreate(y){ // y: where the card you tapped was on the glass, so that it stays there
   const isRace=CR.step===0;
-  el("crTitle").textContent=isRace?"CHOOSE A RACE":"CHOOSE AN ORIGIN";
+  el("crTitle").textContent=isRace?"CHOOSE A RACE":"CHOOSE A CLASS";
   el("crStep").textContent=(CR.step+1)+" / 3";
   const L=el("crList");L.innerHTML="";
   const list=isRace?RACES.filter(r=>!r.hidden||META.rev):ORIGINS;
+  {const d=document.createElement("div");d.className="tip";d.textContent="Tap one to read about it. The percentage is what a level costs, so less is better. You get a power later on, the first time something would kill you.";L.appendChild(d)}
+  let mine=null;
   list.forEach((it,i)=>{
     const sel=isRace?CR.raceI===RACES.indexOf(it):CR.orgI===i;
     if(isRace&&it.strange&&!list[i-1].strange){const h=document.createElement("div");h.className="seclab";h.textContent="STRANGE STARTS";L.appendChild(h);
-      const d=document.createElement("div");d.className="blurb";d.style.margin="0 2px 8px";d.textContent="Three that do not play like the others. Any origin will do. Play one of the others first.";L.appendChild(d)}
+      const d=document.createElement("div");d.className="blurb";d.style.margin="0 2px 8px";d.textContent="Three that do not play like the others. Play one of the others first.";L.appendChild(d)}
     const c=document.createElement("div");
     c.className="card"+(sel?" sel":"");
     const xr=it.xp<=100?"cheap":it.xp>=125?"dear":"";
     let stats=it.mods.map((m,j)=>m?'<span class="'+(m>0?"up":"dn")+'">'+STATN[j]+(m>0?"+":"")+m+"</span>":"").filter(Boolean).join(" ");
-    const chip=isRace?sprHTML("pc_"+it.id,40,"rsp"):(it.kit&&it.kit.w?sprHTML("w_"+it.kit.w,40,"rsp"):"");
+    const chip='<span class="rsp">'+portraitHTML(48,isRace?{race:it.id,a:WHOLE[it.id]?null:"soft_leather"}:{race:RACES[CR.raceI].id,w:it.kit.w,b:it.kit.b,a:WHOLE[RACES[CR.raceI].id]?null:it.kit.a})+"</span>";
     c.innerHTML=chip+'<div class="nm"><b>'+(sel?"✓ ":"")+it.name+'</b><span class="xr '+xr+'">'+it.xp+"% XP</span></div>"+
       '<div class="statline">'+(stats||"no modifiers")+"</div>"+
-      '<div class="abil">'+it.abtx+"</div>"+
-      (!isRace&&RULE[it.id]?'<div class="abil" style="color:var(--gold)">'+RULE[it.id].n+": "+RULE[it.id].d+"</div>"+'<div class="abil">Trains in '+PATHS[it.id].map(P=>P.n).join(", ").replace(/, ([^,]*)$/," or $1")+"."+'</div><div class="abil" style="color:var(--shard)">'+(it.id==="warrior"?"A "+KNACK[it.id].join(" or a ")+" is as strong in your hands as in anyone's. Any other kind of power is 3 weaker. ":"If the power you get is a "+KNACK[it.id].join(" or a ")+", it is 4 stronger. What your race gives is added to that. ")+SOONER[it.id]+"</div>":"")+
+      '<div class="abil">'+it.abtx.replace(/^(.*?[.])( .*)$/,(m,a,b)=>a+'<span class="mo">'+b+"</span>")+'</div><div class="mb">'+
+      (!isRace&&RULE[it.id]?'<div class="abil" style="color:var(--gold)">'+RULE[it.id].n+": "+RULE[it.id].d+"</div>"+'<div class="abil">Trains in '+PATHS[it.id].map(P=>P.n).join(", ").replace(/, ([^,]*)$/," or $1")+"."+'</div><div class="abil" style="color:var(--shard)">'+(it.id==="warrior"?"If the power you get is not a "+KNACK[it.id].join(" or a ")+", it is 3 weaker. ":"If the power you get is a "+KNACK[it.id].join(" or a ")+", it is 4 stronger. What your race gives is added to that. ")+SOONER[it.id]+"</div>":"")+
       (isRace&&growsTx(it.id)?'<div class="abil">'+growsTx(it.id)+"</div>":"")+(isRace&&takesTo(it.id)?'<div class="abil" style="color:var(--shard)">'+takesTo(it.id)+"</div>":"")+
-      '<div class="blurb">'+it.blurb+'</div><div style="clear:both"></div>';
-    c.onclick=()=>{if(isRace)CR.raceI=RACES.indexOf(it);else CR.orgI=i;renderCreate()};
+      '<div class="blurb">'+it.blurb+'</div></div>';
+    c.onclick=()=>{const y=c.getBoundingClientRect().top;if(isRace)CR.raceI=RACES.indexOf(it);else CR.orgI=i;renderCreate(y)};
     L.appendChild(c);
-    if(sel)c.scrollIntoView({block:"nearest"});
+    if(sel)mine=c;
   });
+  if(y===undefined)L.scrollTop=0;else L.scrollTop+=mine.getBoundingClientRect().top-y;
+  if(y!==undefined||(isRace?CR.raceI:CR.orgI))mine.scrollIntoView({block:"nearest"});
 }
 function renderSheet(){
   const race=RACES[CR.raceI],org=ORIGINS[CR.orgI];
@@ -9009,30 +9279,29 @@ function renderSheet(){
   for(let i=0;i<5;i++){
     const mods=[];
     if(race.mods[i])mods.push('<span class="'+(race.mods[i]>0?"up":"dn")+'">'+(race.mods[i]>0?"+":"")+race.mods[i]+" race</span>");
-    if(org.mods[i])mods.push('<span class="'+(org.mods[i]>0?"up":"dn")+'">'+(org.mods[i]>0?"+":"")+org.mods[i]+" origin</span>");
+    if(org.mods[i])mods.push('<span class="'+(org.mods[i]>0?"up":"dn")+'">'+(org.mods[i]>0?"+":"")+org.mods[i]+" class</span>");
     rows+='<div class="stg"><div class="sn">'+STATN[i]+'</div>'+
       '<div class="sbar"><div class="sfill" style="width:'+Math.round(fin[i]/20*100)+'%"></div></div>'+
-      '<div class="sm">'+CR.rolls[i]+" rolled"+(mods.length?"<br>"+mods.join(" "):"")+'</div>'+
+      '<div class="sm">'+CR.rolls[i]+" rolled"+(mods.length?"<br>"+mods.join("<br>"):"")+'</div>'+
       '<div class="sv">'+fin[i]+"</div></div>";
   }
   el("sheet").innerHTML=
-   '<div class="eyebrow">THE LEDGER · ENTRY OF DESCENT</div>'+
+   '<div class="shbody"><div class="eyebrow">THE LEDGER · ENTRY OF DESCENT</div>'+
    portraitHTML(128,{race:race.id,w:org.kit.w,a:race.ab.vacant||race.ab.ring?null:org.kit.a,b:org.kit.b,s:null,c:false})+
    "<h2 style='letter-spacing:.15em;text-align:center'>"+race.name+" "+org.name+"</h2>"+
    '<div id="shStats" class="flash">'+rows+
-   '<div style="text-align:right;font-size:11px;color:var(--dim);margin-top:2px">rolled total <b style="color:var(--ink);font-size:14px">'+tot+"</b> / 100</div></div>"+
-   '<div class="pricebox">Advancement price: '+race.xp+"% × "+org.xp+"% = <b>"+price+"% XP</b> to your origin pool. Side classes pay the race rate.</div>"+
-   '<button id="shIssue" style="width:100%;text-align:left;font-size:12px;margin:0 0 10px">Company issue: <b style="color:var(--gold)">'+issueName(META.issue)+"</b>"+
-     '<span style="display:block;color:var(--dim);font-size:11px">'+booksLine()+(ISSUE[0].at<=onBooks()?". Tap to change.":". XP you bank counts, win or lose.")+"</span></button>"+
-   "<div style='font-size:12px;color:var(--dim);line-height:1.8'>"+
+   '<div style="text-align:right;font-size:calc(13px*var(--fs,1));color:var(--dim);margin-top:2px">total <b style="color:var(--ink);font-size:calc(15px*var(--fs,1))">'+tot+"</b> / 100</div></div>"+
+   '<div class="pricebox">A level costs <b>'+price+"% XP</b>: "+race.xp+"% for the race, times "+org.xp+"% for the class. A class you take up later costs "+race.xp+"%.</div>"+
+   '<button id="shIssue" style="width:100%;text-align:left;font-size:calc(14px*var(--fs,1));margin:0 0 10px">Extra from the Company: <b style="color:var(--gold)">'+issueName(META.issue)+"</b>"+
+     '<span style="display:block;color:var(--dim);font-size:calc(13px*var(--fs,1))">'+booksLine()+(ISSUE[0].at<=onBooks()?". Tap to change.":". XP you bank counts, win or lose.")+"</span></button>"+
+   "<div style='font-size:calc(14px*var(--fs,1));color:var(--dim);line-height:1.8'>"+
    "HP "+hp+" · Kit: "+WEAPONS[org.kit.w].n+", "+(race.ab.vacant||race.ab.ring?"15 gold instead of armor":ARMORS[org.kit.a].n)+(org.kit.b?", "+BOWS[org.kit.b].n:"")+"<br>"+
-   "Race: "+race.abtx+"<br>Origin: "+org.abtx+"<br>"+'<span style="color:var(--gold)">'+RULE[org.id].n+": "+RULE[org.id].d+"</span><br>"+
-   '<span style="color:var(--shard)">Powers: none to begin with, and you do not choose which one you get. In your hands: '+suitsTx(race.id,org.id)+".</span></div>"+
-   '<div class="navrow" style="margin-top:14px"><button id="shBack" class="ghost">Back</button>'+
+   "Race: "+race.abtx+"<br>Class: "+org.abtx+"<br>"+'<span style="color:var(--gold)">'+RULE[org.id].n+": "+RULE[org.id].d+"</span><br>"+
+   '<span style="color:var(--shard)">Power: none yet. You get one the first time something would kill you, and you cannot choose which. In your hands: '+suitsTx(race.id,org.id)+".</span></div>"+
+   '</div><div class="navrow" style="margin-top:10px"><button id="shBack" class="ghost">Back</button>'+
    '<button id="shReroll">Reroll</button><button id="shGo" class="primary">Descend</button></div>';
   el("shBack").onclick=()=>{CR.step=1;show("create");renderCreate()};
   el("shIssue").onclick=openIssue;
-  el("shReroll").textContent="Reroll dice";
   el("shReroll").onclick=()=>{CR.rolls=rollStats();renderSheet()};
   el("shGo").onclick=()=>{
     show("game");sizeCanvas();
@@ -9092,7 +9361,7 @@ function afterwards(){
   const O=owed();
   return'<div class="tale" style="font-style:italic">'+[epilogueFor(),O?(G.p.ex.owed===2?O.end:O.no):""].filter(Boolean).join(" ")+"</div>";
 }
-function lastWord(s){return'<div style="color:var(--watch);font-size:12px">['+s+"]</div>"}
+function lastWord(s){return'<div style="color:var(--watch);font-size:calc(14px*var(--fs,1))">['+s+"]</div>"}
 function showEnding(key){
   G.over=true;stopWalk();lsDel(SAVEKEY);
   if(!G.won){META.wins[1]++;saveMeta()}
@@ -9111,7 +9380,7 @@ function showEnding(key){
    '<div class="tale">'+T[key][1]+"</div>"+reckoning(key)+afterwards()+
    '<div class="stats"><b>'+p.kills+"</b> kills · <b>"+p.gold+"</b> gold · <b>"+p.turn+"</b> turns"+(p.ex.back?" · put back <b>"+p.ex.back+"</b> time"+(p.ex.back>1?"s":""):"")+"<br>"+booksLine()+"</div>"+
    lastWord(T[key][2])+
-   '<button class="primary" id="againBtn2" style="min-width:200px">Roll another</button>'+
+   '<button class="primary" id="againBtn2" style="min-width:200px">New character</button>'+
    '<button class="ghost" id="titleBtn2" style="min-width:200px;color:var(--dim)">Title</button>';
   el("againBtn2").onclick=()=>{e.classList.remove("on");startCreate()};
   el("titleBtn2").onclick=()=>{e.classList.remove("on");show("title")};
@@ -9135,8 +9404,8 @@ function die(cause){
    "<b>"+p.kills+"</b> kills · <b>"+p.gold+"</b> gold · <b>"+p.turn+"</b> turns<br>"+
    "<b>"+num(lost)+"</b> unbanked XP, forfeit<br>"+
    "<b>"+num(G.bankRun||0)+"</b> banked XP, kept<br>"+booksLine()+"</div>"+
-   '<div style="color:var(--watch);font-size:12px">['+pick(QUIPS.death)+"]</div>"+
-   '<button class="primary" id="againBtn" style="min-width:200px">Roll another</button>'+
+   '<div style="color:var(--watch);font-size:calc(14px*var(--fs,1))">['+pick(QUIPS.death)+"]</div>"+
+   '<button class="primary" id="againBtn" style="min-width:200px">New character</button>'+
    '<button class="ghost" id="titleBtn" style="min-width:200px;color:var(--dim)">Title</button>';
   hideGame();
   el("againBtn").onclick=()=>{e.classList.remove("on");startCreate()};
@@ -9157,32 +9426,52 @@ function winGame(){
    '<div class="tale low">You can go on down from here. There are four more floors, each with its own rules, and dying on them only puts you back at the stairs.</div>'+
    lastWord("We would like to meet you.")+
    '<button class="primary" id="contBtn" style="min-width:200px">Go further down</button>'+
-   '<button class="ghost" id="newBtn2" style="min-width:200px;color:var(--dim)">Roll another</button>';
+   '<button class="ghost" id="newBtn2" style="min-width:200px;color:var(--dim)">New character</button>';
   hideGame();
+  {const g=G;setTimeout(()=>{if(G===g&&g.over){g.over=false;saveGame();g.over=true}},60)}
   el("contBtn").onclick=()=>{e.classList.remove("on");G.over=false;show("game");renderAll();saveGame()};
-  el("newBtn2").onclick=()=>{e.classList.remove("on");startCreate()};
+  el("newBtn2").onclick=()=>{e.classList.remove("on");G.over=false;saveGame();show("title");askNew()};
 }
 function hideGame(){}
 function show(id){
   for(const s of document.querySelectorAll(".screen"))s.classList.remove("on");
   el(id).classList.add("on");
-  if(id==="title"){refreshContinue();refreshMeta()}
+  if(id==="title"){refreshContinue();refreshHint();refreshMeta();if(NEWVER)setTimeout(newVersion,50)}
 }
+let NEWVER=0; // a newer version of the game is waiting
+function newVersion(){if(NEWVER&&el("title").classList.contains("on")&&!el("modal").classList.contains("on")){NEWVER=0;saveGame();location.reload()}}
 /* ============ boot ============ */
-function buildToneDial(){
-  const box=el("toneDots");box.innerHTML="";
-  for(let i=0;i<=10;i++){
-    const d=document.createElement("span");
-    d.className="dot"+(i<=TONE?" on":"");
-    d.style.display="inline-block";d.style.margin="0 1px";
-    d.onclick=()=>{TONE=i;buildToneDial()};
-    box.appendChild(d);
-  }
-  el("toneLbl").textContent=TONE<=1?"silent":TONE<=3?"dry":TONE<=6?"present":"heckling";
+/* a row with a few choices side by side */
+function segRow(L,h,d,opts,now,set){
+  const r=document.createElement("div");r.className="row";
+  const paint=()=>{r.innerHTML="<b>"+h+"</b>"+'<div class="d">'+(typeof d==="function"?d():d)+"</div>";
+    const g=document.createElement("div");g.className="seg";
+    for(const[t,v]of opts){const b=document.createElement("button");b.textContent=t;if(v===now())b.className="on";b.onclick=()=>{set(v);paint()};g.appendChild(b)}
+    r.appendChild(g)};
+  paint();L.appendChild(r);
 }
-el("btnNew").onclick=startCreate;
+const TONES=[["Nothing",0],["A little",3],["More",6],["A lot",10]];
+const TONESAY={0:"It says nothing.",3:"It speaks up now and then.",6:"It speaks often.",10:"It speaks all the time."};
+function toneStep(){let b=TONES[0][1];for(const[,v]of TONES)if(Math.abs(v-TONE)<Math.abs(b-TONE))b=v;return b}
+function openSettings(){
+  openModal("SETTINGS");const L=el("mList");
+  const go=(h,d,f)=>{const r=document.createElement("div");r.className="row pickable";r.innerHTML="<b>"+h+"</b>"+'<div class="d">'+d+"</div>";r.onclick=f;L.appendChild(r)};
+  go("Saved games","Ten slots. A game in a slot is still there when you die.",()=>openSlots(openSettings));
+  go("Move to another phone","Copy everything here as text, and paste it there.",openMove);
+  if(inSafari())go("Put it on your Home Screen","The whole screen for the game, and safer saves.",openHome);
+  segRow(L,"Text size","For everything there is to read. The buttons in the game grow a little less.",TEXTS,()=>TEXT,v=>{setText(v);lsSet("uh2text",v)});
+  segRow(L,"The Watcher",()=>"The voice in square brackets, which comments on what you do. "+TONESAY[toneStep()],TONES,toneStep,v=>{TONE=v;lsSet("uh2tone",v)});
+  segRow(L,"Pictures","Drawn tiles, or the letters of the old games.",[["Tiles",true],["Letters",false]],()=>TILE_ON,v=>{TILE_ON=v;lsSet("uh2tiles",v?"1":"0")});
+  segRow(L,"Lamp light","Glow and shadow on the map. Turn it off if the map feels slow.",[["On",true],["Off",false]],()=>LIGHT,v=>{LIGHT=v;lsSet("uh2light",v?"1":"0")});
+  {const r=document.createElement("div");r.className="row";
+   const paint=()=>{const z=Math.round(ZOOM*100);r.innerHTML="<b>Map zoom: "+z+'%</b><div class="d">Pinch the map with two fingers to change it.</div>';
+     if(z!==100){const b=document.createElement("button");b.className="wide";b.textContent="Back to 100%";b.onclick=()=>{setZoom(1);paint()};r.appendChild(b)}};
+   paint();L.appendChild(r)}
+}
+function buildToneDial(){}
+el("btnNew").onclick=askNew;
 el("btnBoard").onclick=openBoard;
-{const bl=el("buildLine");if(bl)bl.textContent="build "+BUILD;}
+{const bl=el("buildLine");if(bl)bl.textContent=BUILD;}
 el("btnHelp").onclick=openHelp;
 el("mClose2").onclick=closeModal;
 el("crBack").onclick=()=>{if(CR.step===0)show("title");else{CR.step--;renderCreate()}};
@@ -9192,6 +9481,11 @@ el("crRand").onclick=()=>{
   else CR.orgI=ri(0,ORIGINS.length-1);
   renderCreate();
 };
+el("hudTop").addEventListener("click",e=>{if(G&&!G.over&&e.target.closest("#menuBtn")){stopWalk();openMenu()}});
+document.addEventListener("click",e=>{if(Date.now()<HOLDCLICK){HOLDCLICK=0;e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener("pointerdown",()=>{HOLDCLICK=0},true); // a new touch is a new touch
+document.addEventListener("touchstart",()=>{},{passive:true}); // without this an iPhone does not show that a button is pressed
+el("dpad").addEventListener("contextmenu",e=>e.preventDefault());
 el("vCtx").onclick=()=>{stopWalk();ctxAction()};
 el("vTrick").onclick=()=>{stopWalk();trick()};
 el("vInv").onclick=openInv;
@@ -9305,9 +9599,10 @@ el("rune").onclick=()=>{
     toast("You remember dying here. There is a new race to play.","ach")}
 };
 el("btnCont").onclick=tryContinue;
-el("btnSaveCode").onclick=openSaveCode;
-el("btnSlots").onclick=openSlots;
-refreshContinue();
+el("btnSet").onclick=openSettings;
+el("btnHint").onclick=openHome;setText(parseFloat(lsGet("uh2text")));
+{const t=parseInt(lsGet("uh2tone"),10);if(t>=0&&t<=10)TONE=t}
+refreshContinue();refreshHint();
 el("cv").addEventListener("click",canvasTap);
 let RSZT=null;
 function refit(){sizeCanvas();if(G)draw()}
@@ -9319,23 +9614,22 @@ function onResize(){
 window.addEventListener("resize",onResize);
 window.addEventListener("orientationchange",()=>{setTimeout(onResize,60);setTimeout(onResize,400)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",onResize);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(onResize,60)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){holdOff();stopWalk();saveGame()}else setTimeout(onResize,60)});
 try{
   if("serviceWorker" in navigator&&location.protocol==="https:"){
     const hadCtrl=!!navigator.serviceWorker.controller;
     let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
       if(!hadCtrl||reloaded)return;
-      reloaded=true;
-      try{if(G&&!G.over)saveGame()}catch(e){}
-      location.reload();
+      reloaded=true;NEWVER=1;newVersion();
     });
     navigator.serviceWorker.register("sw.js").then(reg=>{
-      try{reg.update()}catch(e){}
-      setInterval(()=>{try{reg.update()}catch(e){}},60000);
+      const look=()=>{try{reg.update().catch(()=>{})}catch(e){}};look();
+      setInterval(look,60000);
     }).catch(()=>{});
   }
 }catch(e){}
+try{if("standalone" in navigator)navigator.storage.persist().catch(()=>{})}catch(e){}
 buildDpad();
 buildToneDial();
 </script>

@@ -1,5 +1,5 @@
 /* UNDERHALLS offline worker. Update workflow: bump CACHE, commit, push, then open online once and relaunch. */
-const CACHE="uh2-v28";
+const CACHE="uh2-v29";
 /* the paintings have a cache of their own, so that a new version does not have to fetch them again. Bump it only when a picture has changed under the same name */
 const ART="uh2-art-1";
 const SEED=["./","./index.html","./icon-180.png","./icon-512.png","./app.webmanifest"];

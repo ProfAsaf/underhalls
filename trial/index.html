@@ -123,7 +123,7 @@ button.ghost{background:transparent}
 .modal.deck9 #mClose2,.modal.deck1 #mClose{display:none}
 .folk9{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;margin-bottom:8px}.folk9 .stand.little{height:clamp(150px,27vh,230px);width:calc(clamp(150px,27vh,230px)*.86);margin:0}.folk9 .tx{font-size:calc(15px*var(--fs,1));line-height:1.45}.folk9 .tx p{margin:0 0 7px}
 #goal{position:relative;pointer-events:auto;display:none;margin:0;max-width:100%;transition:opacity .2s;min-height:26px;padding:3px 8px;border-radius:8px;border:1px solid #d8a24a88;background:#0c0e14c8;color:#ffdf9c;font-size:calc(12px*var(--fs,1));line-height:1.25;text-align:left;white-space:normal}#goal.on{display:block}#goal::after{content:"";position:absolute;inset:-4px -8px -6px -6px}
-.who9{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:center;margin:-2px 2px 9px;font-size:calc(13px*var(--fs,1));line-height:1.25;color:var(--dim)}.who9 span{display:flex;align-items:center;gap:6px}.who9 i{font-style:normal}.who9 b{color:var(--ink);font-weight:600}.who9 em{font-style:normal;flex-basis:100%}
+.abt9{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:center;margin:-2px 2px 9px;font-size:calc(13px*var(--fs,1));line-height:1.25;color:var(--dim)}.abt9 span{display:flex;align-items:center;gap:6px}.abt9 i{font-style:normal}.abt9 b{color:var(--ink);font-weight:600}.abt9 em{font-style:normal;flex-basis:100%}
 .note9.flat{transform:none;margin:4px 0 10px;padding:12px 13px}.note9.flat::before{display:none}.note9 .tt{display:block;margin-bottom:5px;opacity:.75;font-size:.92em}
 .strip9{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:calc((100% - 26px)/4.6);gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:2px;scrollbar-width:none}.strip9::-webkit-scrollbar{display:none}.strip9.all{grid-auto-columns:calc((100% - 18px)/4)}
 .strip9 button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:0;padding:2px 1px 4px;border-radius:9px;font-size:calc(12px*var(--fs,1));line-height:1.1;color:var(--dim);overflow:hidden}.strip9 button.on{border-color:var(--acc);background:var(--panel2);color:var(--ink);box-shadow:0 0 0 1px var(--acc)}.strip9 button.odd{border-style:dashed}.strip9 .pcSpr{filter:none}
@@ -2190,7 +2190,7 @@ function gild(it,depth){
   else if(it.t==="lamp"){add("lit",2);add("seeInv",1);add("save",3);if(casts)add("blast",2+si);else add("critc",5+2*si)}
   it.gilt=1;return it;
 }
-const BUILD="v30 · trial 6";
+const BUILD="v30 · trial 7";
 const INVMAX=36;
 function packMax(){return INVMAX+bonus("pack")}
 /* ============ items ============ */
@@ -11940,7 +11940,7 @@ function whoOf9(id){
   if(JOBS[k])return one("",JOBS[k].name||JOBS[k].n,JOBS[k].name?"from a note on the board":"a note on the board");
   const l=k.split("|").map(n=>MONS.find(m=>m.n===n)).filter(Boolean),o=l.slice(0,6).map(m=>one(monKey({def:m}),capz(m.n),bandOf(m)));
   return o.join("")+(l.length>6?"<span><i>and "+(l.length-6)+" more</i></span>":"")}
-function aboutScrap(L,id){const d=document.createElement("div");d.className="who9";d.innerHTML="<em>"+(serOf(id)?"From":"About")+"</em>"+whoOf9(id);L.appendChild(d);if(id==="kt12")kittoBtn(L)}
+function aboutScrap(L,id){const d=document.createElement("div");d.className="abt9";d.innerHTML="<em>"+(serOf(id)?"From":"About")+"</em>"+whoOf9(id);L.appendChild(d);if(id==="kt12")kittoBtn(L)}
 /* ---- all of them, under Log ---- */
 const LETTERS9=[["kt","He is eleven, and he is looking for his father."],["nb","He writes down what happens to people who are shut in with something."],["fm","The Company never throws a form away."],
  ["mon","What people have written about the creatures down here"],["uq","About the ones who hold a floor"],["job","From the notes on the board"]];
